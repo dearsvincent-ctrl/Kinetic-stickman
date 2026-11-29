@@ -535,3 +535,35 @@ test("v0931 reconstructed ledger qualification survives refresh and malformed op
   assert.equal(safe.loadError, null);
   assert.equal(safe.attribute("agility"), 3);
 });
+
+test("v0931 speed-preserving turns still express physical foot-plant recovery without changing movement", async () => {
+  const { MomentumRecovery } =
+    await import("../src/movement/MomentumRecovery.js");
+  for (const [i, kind] of [
+    [input(-1, 0), "back"],
+    [input(-Math.SQRT1_2, Math.SQRT1_2), "diagonal"],
+    [input(0, 1), "lateral"],
+  ]) {
+    const c = actor(),
+      r = new MomentumRecovery();
+    c.velocity.set(5.2, 0, 0);
+    r.update(1 / 60, c.velocity.clone(), c, input(1, 0), 0);
+    const previous = c.velocity.clone();
+    step(c, i);
+    const actual = c.velocity.clone();
+    r.update(1 / 60, previous, c, i, 0);
+    assert.equal(r.sequence, 1);
+    assert.equal(r.kind, kind);
+    assert.ok(r.intensity > 0.2);
+    close(c.velocity.length(), 5.2);
+    assert.deepEqual(c.velocity, actual);
+    assert.equal(c.jump.sequence, 0);
+  }
+  const c = actor(),
+    r = new MomentumRecovery();
+  c.velocity.set(0.3, 0, 0);
+  const previous = c.velocity.clone();
+  step(c, input(-0.1, 0));
+  r.update(1 / 60, previous, c, input(-0.1, 0), 0);
+  assert.equal(r.sequence, 0);
+});

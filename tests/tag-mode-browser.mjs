@@ -308,6 +308,11 @@ export async function checkTagMode(page, native) {
   await page.locator("#physics-movement").evaluate((e) => {
     e.value = Math.log10(20);
     e.dispatchEvent(new Event("input", { bubbles: true }));
+    for (const id of ["groundAcceleration", "agility"]) {
+      const n = document.querySelector("#physics-" + id);
+      n.value = Math.log10(20);
+      n.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   });
   await close(page);
   await mode(page, "combat");

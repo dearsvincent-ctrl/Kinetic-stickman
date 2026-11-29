@@ -426,7 +426,7 @@ export async function checkCamera(page, native) {
     await advance(page, 350);
     const slow = (await read(page)).camera;
     await controls.move(0, 1);
-    await advance(page, 450);
+    await advance(page, 2800);
     const sprint = (await read(page)).camera;
     projection(slow);
     projection(sprint);
@@ -485,7 +485,11 @@ export async function checkCamera(page, native) {
     // Session-only extreme physics exercises the advertised cap and finiteness.
     await fresh(page);
     await open(page);
-    await tune(page, { movement: 20 }, "physics");
+    await tune(
+      page,
+      { movement: 20, groundAcceleration: 20, agility: 20 },
+      "physics",
+    );
     await close(page);
     controls = await stick(page, native);
     let peakSpeed = 0,

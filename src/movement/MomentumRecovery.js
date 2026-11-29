@@ -63,7 +63,7 @@ export class MomentumRecovery {
         speed > 1e-6
           ? (dx * previousVelocity.x + dz * previousVelocity.z) / speed
           : 1;
-      const braking =
+      let braking =
         speed > 1e-6
           ? Math.max(
               0,
@@ -73,6 +73,17 @@ export class MomentumRecovery {
                 (speed * dt),
             )
           : 0;
+      // Player ground turns deliberately conserve speed. A supporting-foot
+      // plant also expresses real lateral acceleration, not only energy loss.
+      // Observe collision-resolved velocity; this layer never writes it.
+      if (movement.config?.ground && speed > 1e-6) {
+        const redirected =
+          Math.hypot(
+            movement.velocity.x - previousVelocity.x,
+            movement.velocity.z - previousVelocity.z,
+          ) / dt;
+        braking = Math.max(braking, redirected * Math.min(1, Math.max(0, 1 - dot)));
+      }
       if (
         changed &&
         movement.jump.ready &&

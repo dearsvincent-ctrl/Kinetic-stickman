@@ -66,7 +66,7 @@ export async function stick(p, native) {
 async function groundGesture(p, native, x, y) {
   const s = await stick(p, native);
   await s.move(0, 1);
-  await advance(p, 430);
+  await advance(p, 2800);
   await s.move(0, 0);
   await advance(p, 17);
   await s.move(x, y);
@@ -280,9 +280,11 @@ export async function checkAcrobatics(page, native) {
   await page.locator("#physics-toggle").click();
   await expandDeveloperSections(page);
   await page.evaluate(() => {
-    const e = document.querySelector("#physics-movement");
-    e.value = Math.log10(100);
-    e.dispatchEvent(new Event("input", { bubbles: true }));
+    for (const id of ["movement", "groundAcceleration", "agility"]) {
+      const e = document.querySelector("#physics-" + id);
+      e.value = 2;
+      e.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   });
   await page.locator("#physics-close").click();
   await advance(page, 34);
@@ -350,9 +352,11 @@ export async function checkPartialAnalogueRecovery(page, native) {
       await page.locator("#physics-toggle").click();
       await expandDeveloperSections(page);
       await page.evaluate(() => {
-        const e = document.querySelector("#physics-movement");
-        e.value = 2;
-        e.dispatchEvent(new Event("input", { bubbles: true }));
+        for (const id of ["movement", "groundAcceleration", "agility"]) {
+          const e = document.querySelector("#physics-" + id);
+          e.value = 2;
+          e.dispatchEvent(new Event("input", { bubbles: true }));
+        }
       });
       await page.locator("#physics-close").click();
       await advance(page, 34);
