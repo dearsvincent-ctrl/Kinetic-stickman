@@ -1,3 +1,5 @@
+import { AgilityTrials } from "../trials/AgilityTrials.js";
+import { TrialPanel } from "../ui/TrialPanel.js";
 import { RunningLimbTrails } from "../character/RunningLimbTrails.js";
 import { loadAirborneSettings } from "../sandbox/AirborneAnimationSettings.js";
 import { DeveloperMenu } from "../ui/DeveloperMenu.js";
@@ -369,6 +371,8 @@ export class Game {
     if (this.physicsSandbox.enabled)
       this.progressionBalancingPanel = new ProgressionBalancingPanel(this);
     this.applyCharacterProgression();
+    this.trials = new AgilityTrials(this, cameraStorage);
+    this.trialPanel = new TrialPanel(this.trials);
     this.developerMenu = new DeveloperMenu(this);
     this.accumulator = 0;
     this.lastTime = null;
@@ -416,6 +420,7 @@ export class Game {
 
   applyCharacterProgression(values = this.physicsSandbox?.values) {
     if (!this.progression) return;
+    this.trials?.interrupt("Character or movement configuration changed");
     applyProgressionEffects(
       this,
       progressionEffects(this.activeCharacter, {
@@ -437,6 +442,7 @@ export class Game {
   }
 
   awardProgressionEvent(key) {
+    if (this.trials?.active) return;
     if (this.sandboxEnabled && !this.progressionPreview) return;
     this.activeCharacter?.awardExperience(
       this.activeCharacter.economy[key] ?? ECONOMY[key] ?? 0,
@@ -534,6 +540,7 @@ export class Game {
   }
 
   clearMotion() {
+    this.trials?.interrupt("Input, menu or focus interrupted");
     this.input.reset();
     this.controller.stop();
     this.combat.reset();
@@ -554,6 +561,8 @@ export class Game {
   }
 
   respawn() {
+    if (this.trials?.active && !this.trials.positioning)
+      return this.trials.resetPosition();
     // Reset only the encounter/life. Saved controls, sandbox multipliers and
     // camera orbit survive; no reload or replacement scene is needed.
     this.clearMotion();
@@ -591,7 +600,16 @@ export class Game {
   }
 
   setMode(mode) {
-    if (!this.battle.setMode(mode)) return;
+    if (mode === "trials") {
+      if (this.trials.active) return;
+      this.trials.enter();
+      this.trialPanel.open();
+      this.battleHud.update(1, this.battle);
+      return;
+    }
+    const leavingTrials = this.trials?.active;
+    if (leavingTrials) this.trials.leave();
+    if (!this.battle.setMode(mode) && !leavingTrials) return;
     // Release held combat/touch requests at the mode boundary while retaining
     // player velocity, aerial state, camera and all independent configurations.
     this.input.reset();
@@ -849,9 +867,11 @@ export class Game {
       this.helpOpen ||
       this.controlsOpen ||
       this.progressionOpen ||
+      this.trialsPanelOpen ||
       document.hidden ||
       this.contextLost;
-    if (!paused) {
+    this.trials?.frame(dt, elapsed, paused);
+    if (!paused && this.trials?.run.state !== "countdown") {
       this.accumulator = Math.min(this.accumulator + dt, STEP * 5);
       while (this.accumulator >= STEP) {
         for (
@@ -1053,7 +1073,8 @@ export class Game {
     );
     if (this.bodyRotation) this.bodyEnd.copy(this.bodyRotation.orientation);
     const context = updateCombatContext(this.combatContext, this.controller);
-    if (this.battle && !this.battle.player.active) context.canAttack = false;
+    if (this.trials?.active || (this.battle && !this.battle.player.active))
+      context.canAttack = false;
     if (this.bodyRotation) {
       context.clock = this.bodyRotation.time;
       context.rotationActive = this.bodyRotation.phase !== "idle";
@@ -1143,6 +1164,11 @@ export class Game {
       elapsed += step;
     }
     this.battle?.endStep(dt, this.controller.heading);
+    this.trials?.step(
+      dt,
+      this.simulationPrevious,
+      this.character.root.position,
+    );
     if (this.battle && !this.battle.player.active && !this.defeated) {
       this.defeated = true;
       this.input.setEnabled(false);

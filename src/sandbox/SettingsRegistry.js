@@ -1,4 +1,9 @@
 import {
+  TRIAL_PARAMETERS,
+  TRIAL_DEFAULTS,
+  TRIAL_SETTINGS_KEY,
+} from "../trials/TrialSettings.js";
+import {
   AIRBORNE_DEFAULTS,
   AIRBORNE_PARAMETERS,
   AIRBORNE_SETTINGS_KEY,
@@ -71,6 +76,7 @@ export const CATEGORIES = Object.freeze(
     ["modes", "⇄", "Game Modes"],
     ["visuals", "✦", "Visual Effects"],
     ["interface", "☷", "Controls & Interface"],
+    ["trials", "⚑", "Agility Trials"],
   ].map(([id, icon, name]) => Object.freeze({ id, icon, name })),
 );
 const catalog = new Map();
@@ -112,6 +118,45 @@ function toggle(id, family, key, name, value, category, persistence) {
     }),
   );
 }
+family(
+  "agility-trials",
+  "trials",
+  TRIAL_PARAMETERS,
+  TRIAL_DEFAULTS,
+  "trials",
+  TRIAL_SETTINGS_KEY,
+);
+toggle(
+  "trials-ghost",
+  "trials",
+  "ghost",
+  "Show personal-best ghost",
+  true,
+  "trials",
+  TRIAL_SETTINGS_KEY,
+);
+toggle(
+  "trials-diagnostics",
+  "trials",
+  "diagnostics",
+  "Show trial diagnostics",
+  false,
+  "trials",
+  TRIAL_SETTINGS_KEY,
+);
+catalog.set(
+  "trials-layout",
+  Object.freeze({
+    id: "trials-layout",
+    family: "trials",
+    key: "layout",
+    name: "Trial course layout",
+    default: "wide",
+    category: "trials",
+    type: "select-one",
+    persistence: TRIAL_SETTINGS_KEY,
+  }),
+);
 family(
   "physics",
   "physics",

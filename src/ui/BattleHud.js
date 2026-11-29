@@ -33,9 +33,10 @@ export class BattleHud {
       this.root.dataset.polish = JSON.stringify(polishTelemetry);
     const p = battle.player;
     const tag = battle.mode === "tag";
-    this.mode.value = tag ? "tag" : "combat";
-    this.healthReadout.hidden = this.waveReadout.hidden = tag;
-    this.tagReadout.hidden = !tag;
+    const trials = !!battle.trialsActive;
+    this.mode.value = trials ? "trials" : tag ? "tag" : "combat";
+    this.healthReadout.hidden = this.waveReadout.hidden = tag || trials;
+    this.tagReadout.hidden = !tag || trials;
     this.tagActive.textContent = battle.alive;
     this.tagCount.textContent = battle.tags ?? 0;
     const seconds = Math.max(0, Math.floor(battle.tagTime ?? 0));
@@ -43,10 +44,12 @@ export class BattleHud {
     const feedback = tag && battle.tagFeedback > 0 ? "TAG +1" : "";
     if (this.tagFeedback.textContent !== feedback)
       this.tagFeedback.textContent = feedback;
-    this.reset.title = tag
-      ? "Restart Tag Mode and reset the tag counter"
-      : "Restore health and restart wave 1";
-    this.root.dataset.mode = tag ? "tag" : "combat";
+    this.reset.title = trials
+      ? "Reset trial position and velocity"
+      : tag
+        ? "Restart Tag Mode and reset the tag counter"
+        : "Restore health and restart wave 1";
+    this.root.dataset.mode = trials ? "trials" : tag ? "tag" : "combat";
     this.root.dataset.tags = battle.tags ?? 0;
     this.root.dataset.tagTime = battle.tagTime ?? 0;
     this.root.dataset.tagSettings = JSON.stringify(battle.tagSettings ?? {});

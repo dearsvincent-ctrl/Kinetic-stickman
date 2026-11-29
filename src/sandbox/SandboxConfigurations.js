@@ -1,4 +1,8 @@
 import {
+  TRIAL_DEFAULTS,
+  sanitizeTrialSettings,
+} from "../trials/TrialSettings.js";
+import {
   AIRBORNE_DEFAULTS,
   sanitizeAirborneSettings,
 } from "./AirborneAnimationSettings.js";
@@ -33,6 +37,7 @@ export const CONFIGURATIONS_KEY = "kinetic.sandbox-configurations.v1";
 const record = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const clone = (v) => JSON.parse(JSON.stringify(v));
 export const CONFIG_DEFAULTS = Object.freeze({
+  trials: TRIAL_DEFAULTS,
   physics: NORMAL_PHYSICS,
   aim: AIM_ASSIST_DEFAULTS,
   enemy: DEFAULT_ENEMY_SETTINGS,
@@ -54,6 +59,7 @@ export function normalizeConfiguration(snapshot) {
   const v = snapshot.values;
   const values = {};
   for (const [key, fn] of Object.entries({
+    trials: sanitizeTrialSettings,
     physics: sanitizePhysics,
     aim: sanitizeAimAssist,
     enemy: sanitizeEnemySettings,

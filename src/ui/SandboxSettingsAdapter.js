@@ -20,6 +20,7 @@ export class SandboxSettingsAdapter {
     return normalizeConfiguration({
       version: 1,
       values: {
+        trials: g.trials?.settings,
         physics: g.physicsSandbox.values,
         aim: g.punchAim.config,
         enemy: b.enemySettings,
@@ -41,6 +42,7 @@ export class SandboxSettingsAdapter {
     const { values: v } = normalizeConfiguration(snapshot),
       g = this.game;
     const has = (key) => !families || families.includes(key);
+    if (has("trials")) g.trials?.configure(v.trials);
     if (has("physics")) g.physicsSandbox.apply(v.physics);
     if (has("aim")) g.aimAssistPanel.apply(v.aim);
     if (has("enemy"))
@@ -98,6 +100,7 @@ export class SandboxSettingsAdapter {
     }
     const parts =
       {
+        trials: ["trials"],
         combat: ["aim", "freeflow"],
         reactions: ["reactions"],
         enemies: ["enemy", "profiles"],

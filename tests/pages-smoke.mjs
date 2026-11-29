@@ -1,3 +1,4 @@
+import { checkAgilityTrials } from "./v095-trials-browser.mjs";
 import { checkSuperhumanRunning } from "./v0941-running-browser.mjs";
 import { checkActiveBraking } from "./v094-braking-browser.mjs";
 import { checkAirbornePosing } from "./v094-airborne-browser.mjs";
@@ -56,6 +57,7 @@ assert.ok(
     "polish",
     "progression",
     "mobility",
+    "trials",
   ].includes(suite),
   "Unknown Pages test suite",
 );
@@ -159,6 +161,8 @@ try {
       await checkStandingCombat(run.page, run.native);
       await checkDeveloperMenu(run.page, run.native);
     }
+    if (suite === "all" || suite === "trials")
+      await checkAgilityTrials(run.page, run.native);
     if (suite === "all" || suite === "mobility") {
       await checkActiveBraking(run.page, run.native);
       await checkAirbornePosing(run.page, run.native);

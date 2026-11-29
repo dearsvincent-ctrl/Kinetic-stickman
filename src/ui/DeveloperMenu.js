@@ -24,6 +24,7 @@ const makeDetails = (id, title) => {
   return d;
 };
 const SOURCE_CATEGORIES = {
+  "agility-trials": "trials",
   "physics-fields": "movement",
   "movement-abilities": "parkour",
   "strength-controls": "combat",

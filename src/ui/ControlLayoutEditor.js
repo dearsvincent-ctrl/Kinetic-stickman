@@ -313,6 +313,7 @@ export class ControlLayoutEditor {
       ".topbar",
       ".arena-heading",
       "#battle-status",
+      "#trial-hud",
       ".camera-tools",
       ".movement-readout",
     ]

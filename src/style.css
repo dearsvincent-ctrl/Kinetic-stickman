@@ -2180,3 +2180,116 @@ h1 {
     border-radius: 6px;
   }
 }
+
+/* Agility Trials uses the original mobile controls and safe HUD margins. */
+#trial-hud {
+  position: absolute;
+  z-index: 12;
+  top: 104px;
+  left: 28px;
+  right: 28px;
+  max-width: 660px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  pointer-events: auto;
+  background: rgba(17, 31, 28, 0.88);
+  padding: 8px;
+  border: 1px solid #75968a;
+  border-radius: 8px;
+}
+#trial-hud[hidden] {
+  display: none;
+}
+#trial-hud button {
+  min-height: 32px;
+  padding: 5px 9px;
+}
+#trial-feedback {
+  flex-basis: 100%;
+  color: #edc5a1;
+}
+#trial-dialog {
+  max-height: 88dvh;
+  overflow-y: auto;
+  width: min(660px, 92vw);
+  touch-action: pan-y;
+}
+#trial-dialog button,
+#trial-dialog select {
+  min-height: 40px;
+  margin: 4px;
+}
+#trial-dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  max-height: 240px;
+  overflow: auto;
+}
+#trial-comparison p {
+  border-bottom: 1px solid #455c54;
+  padding: 8px 0;
+}
+#trial-dialog label {
+  display: block;
+  margin: 12px 0;
+}
+#trial-dialog select {
+  max-width: 100%;
+}
+@media (max-height: 450px) {
+  #trial-hud {
+    top: 100px;
+    left: 18px;
+    right: 150px;
+    font-size: 10px;
+    padding: 5px;
+  }
+  #trial-hud button {
+    min-height: 28px;
+  }
+  #trial-dialog {
+    padding: 14px;
+  }
+}
+.has-agility-trials .arena-heading > .eyebrow,
+.has-agility-trials .arena-heading > h1,
+.has-agility-trials .arena-heading > p,
+.has-agility-trials .arena-heading > .session-tag {
+  visibility: hidden;
+}
+#trial-metrics {
+  font-variant-numeric: tabular-nums;
+}
+#trial-hud button,
+#trial-dialog button,
+#trial-dialog select {
+  font: inherit;
+  color: #e4ece6;
+  background: #304640;
+  border: 1px solid #607b70;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+#trial-start,
+#trial-dialog-start {
+  border-color: #bd8b5e !important;
+  color: #f5c29d !important;
+}
+#trial-dialog details {
+  padding: 8px 0;
+}
+#trial-dialog summary {
+  cursor: pointer;
+  min-height: 32px;
+  line-height: 32px;
+}
+#trial-results h3 {
+  margin: 12px 0 6px;
+}
+#trial-results p {
+  margin: 8px 0;
+}

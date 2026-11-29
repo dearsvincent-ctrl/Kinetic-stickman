@@ -1,0 +1,213 @@
+{
+  "version": "0.9.5",
+  "units": "simulation seconds and world metres per second",
+  "policy": "Real 120Hz controller, actual collisions and original input mapping; cautious test-only waypoint driver limits desired speed to 5.2 m/s except held rooftop approach. Navigability/control probes, not a final build ranking. No runtime steering assistance is shipped.",
+  "rows": [
+    {
+      "layout": "wide",
+      "build": "baseline",
+      "physics": {},
+      "valid": true,
+      "state": "finished",
+      "seconds": 82.04040846493223,
+      "averageGroundSpeed": 4.912917995910179,
+      "peak": 5.20000000000329,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "wide",
+      "build": "higher agility",
+      "physics": {
+        "movement": 5,
+        "groundAcceleration": 5,
+        "agility": 8,
+        "brakingStrength": 5
+      },
+      "valid": true,
+      "state": "finished",
+      "seconds": 82.26352171320168,
+      "averageGroundSpeed": 4.860682852481321,
+      "peak": 5.200000000002986,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "tight",
+      "build": "baseline",
+      "physics": {},
+      "valid": true,
+      "state": "finished",
+      "seconds": 47.94708330481311,
+      "averageGroundSpeed": 4.819529764734459,
+      "peak": 5.200000000003086,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "tight",
+      "build": "higher agility",
+      "physics": {
+        "movement": 5,
+        "groundAcceleration": 5,
+        "agility": 8,
+        "brakingStrength": 5
+      },
+      "valid": true,
+      "state": "finished",
+      "seconds": 49.311394108477046,
+      "averageGroundSpeed": 4.649935191818083,
+      "peak": 5.200000000002954,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "variable",
+      "build": "baseline",
+      "physics": {},
+      "valid": true,
+      "state": "finished",
+      "seconds": 69.48713236583355,
+      "averageGroundSpeed": 4.896834609408264,
+      "peak": 5.200000000002834,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "variable",
+      "build": "higher agility",
+      "physics": {
+        "movement": 5,
+        "groundAcceleration": 5,
+        "agility": 8,
+        "brakingStrength": 5
+      },
+      "valid": true,
+      "state": "finished",
+      "seconds": 69.91992341416542,
+      "averageGroundSpeed": 4.827128168297406,
+      "peak": 5.2000000000031585,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "hairpin",
+      "build": "baseline",
+      "physics": {},
+      "valid": true,
+      "state": "finished",
+      "seconds": 68.07767125917755,
+      "averageGroundSpeed": 4.4358068259155905,
+      "peak": 5.2000000000003865,
+      "missed": 0,
+      "contacts": 5
+    },
+    {
+      "layout": "hairpin",
+      "build": "higher agility",
+      "physics": {
+        "movement": 5,
+        "groundAcceleration": 5,
+        "agility": 8,
+        "brakingStrength": 5
+      },
+      "valid": true,
+      "state": "finished",
+      "seconds": 93.47247719808188,
+      "averageGroundSpeed": 3.209824271520057,
+      "peak": 5.200000000001343,
+      "missed": 0,
+      "contacts": 5
+    },
+    {
+      "layout": "stop",
+      "build": "baseline",
+      "physics": {},
+      "valid": true,
+      "state": "finished",
+      "seconds": 76.53340995417388,
+      "averageGroundSpeed": 4.305000083633444,
+      "peak": 5.200000000003009,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "stop",
+      "build": "higher agility",
+      "physics": {
+        "movement": 5,
+        "groundAcceleration": 5,
+        "agility": 8,
+        "brakingStrength": 5
+      },
+      "valid": true,
+      "state": "finished",
+      "seconds": 70.98641615745618,
+      "averageGroundSpeed": 4.59795654416496,
+      "peak": 5.2000000000030555,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "mixed",
+      "build": "baseline",
+      "physics": {},
+      "valid": true,
+      "state": "finished",
+      "seconds": 69.25602747624573,
+      "averageGroundSpeed": 4.913153588881074,
+      "peak": 8.781265315125987,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "mixed",
+      "build": "higher agility",
+      "physics": {
+        "movement": 5,
+        "groundAcceleration": 5,
+        "agility": 8,
+        "brakingStrength": 5
+      },
+      "valid": true,
+      "state": "finished",
+      "seconds": 69.56470253081281,
+      "averageGroundSpeed": 4.845073606512355,
+      "peak": 11.116374119713512,
+      "missed": 0,
+      "contacts": 0
+    },
+    {
+      "layout": "hairpin",
+      "build": "braking comparison",
+      "brakingStrength": 1,
+      "valid": true,
+      "seconds": 92.81414318359043,
+      "averageGroundSpeed": 3.2325826276033993
+    },
+    {
+      "layout": "hairpin",
+      "build": "braking comparison",
+      "brakingStrength": 20,
+      "valid": true,
+      "seconds": 93.88082013233557,
+      "averageGroundSpeed": 3.1959065618323197
+    },
+    {
+      "layout": "stop",
+      "build": "braking comparison",
+      "brakingStrength": 1,
+      "valid": true,
+      "seconds": 71.0162388867853,
+      "averageGroundSpeed": 4.596607014307615
+    },
+    {
+      "layout": "stop",
+      "build": "braking comparison",
+      "brakingStrength": 20,
+      "valid": true,
+      "seconds": 70.97112557759773,
+      "averageGroundSpeed": 4.598985962578235
+    }
+  ]
+}

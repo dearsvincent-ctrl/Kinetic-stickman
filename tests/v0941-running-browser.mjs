@@ -31,7 +31,7 @@ export async function checkSuperhumanRunning(p, native) {
     waitUntil: "networkidle",
   });
   await advance(p, 150);
-  assert.equal(await p.locator(".version b").textContent(), "0.9.4.1");
+  assert.equal(await p.locator(".version b").textContent(), "0.9.5");
   await open(p, "animation-polish");
   await p.locator("#animation-polish-reset").click();
   assert.equal(
