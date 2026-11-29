@@ -527,7 +527,7 @@ export async function checkManualFlow(page, native) {
   await fresh(page, { sandbox: false, practice: true });
   controls = await stick(page, native);
   await controls.move(0, 0.75);
-  await advance(page, 300);
+  await advance(page, 500);
   const movingStart = await read(page);
   await controls.tap("kick");
   await advance(page, 150);

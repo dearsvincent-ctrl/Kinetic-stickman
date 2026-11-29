@@ -154,6 +154,7 @@ export async function checkBoomAndTag(page, native) {
   await encounter(page, { sonic: true });
   await setRange(page, "physics", { id: "movement", log: true }, 12);
   await setRange(page, "physics", { id: "groundAcceleration", log: true }, 20);
+  await setRange(page, "physics", { id: "agility", log: true }, 20);
   await setRange(page, "speed-effects", SPEED_EFFECT_PARAMETERS.find((p) => p.id === "sonicSpeed"), 12);
   await close(page);
   let controls = await stick(page, native);
@@ -214,6 +215,7 @@ export async function checkPassbyAndCollision(page, native) {
     await setRange(page, "speed-effects", SPEED_EFFECT_PARAMETERS.find((p) => p.id === "nearMissSpeed"), 5);
     await setRange(page, "physics", { id: "movement", log: true }, 12);
   await setRange(page, "physics", { id: "groundAcceleration", log: true }, 20);
+  await setRange(page, "physics", { id: "agility", log: true }, 20);
     await close(page);
     const controls = await stick(page, native);
     const entry = await atRange(page, controls, 7, 10);

@@ -9,6 +9,7 @@ import {
   SANDBOX_PARAMETERS,
   SANDBOX_STORAGE_KEY,
 } from "../src/sandbox/PhysicsSandbox.js";
+import { stick } from "./acrobatic-browser.mjs";
 import { checkLayoutEditorEdges } from "./layout-editor-edge-cases.mjs";
 const ids = ["move", "block", "jump", "punch", "kick"];
 const sel = (id) => (id === "move" ? "#joystick" : `#${id}-button`);
@@ -101,7 +102,7 @@ export async function checkGameplay(page, native) {
   for (const m of [0.12, 0.35, 0.55, 0.7, 0.85, 1]) {
     fingers = [touch(1, { x: joy.x - r * (0.1 + 0.9 * m), y: joy.y })];
     await native("touchMove", fingers);
-    await advance(page, 450);
+    await advance(page, m > 0.7 ? 1500 : 600);
     assert.ok(
       Math.abs(
         (await speed(page)) -
@@ -110,7 +111,7 @@ export async function checkGameplay(page, native) {
     );
   }
   await native("touchCancel", [], fingers);
-  await advance(page, 450);
+  await advance(page, 1800);
   assert.ok((await speed(page)) < 0.1);
   await page.keyboard.press("e");
   await advance(page, 80);
@@ -224,14 +225,21 @@ export async function checkGameplay(page, native) {
   );
   // Opponent proximity alone does nothing. Contacts are active-window signals.
   await fresh(page);
-  await page.keyboard.down("d");
-  await advance(page, 800);
-  await page.keyboard.up("d");
-  await advance(page, 250);
-  await page.keyboard.down("w");
-  await advance(page, 1800);
-  await page.keyboard.up("w");
-  await advance(page, 350);
+  // Position from actual collision-resolved motion, rather than inheriting
+  // the old exponential controller's fixed-duration travel assumptions.
+  const route = await stick(page, native);
+  for (let step=0;step<160;step++) {
+    const position=await page.locator("#battle-status").evaluate(n=>JSON.parse(n.dataset.position));
+    const dx=2-position[0], dz=-4.3-position[2], d=Math.hypot(dx,dz);
+    if(d<0.055) break;
+    const magnitude=Math.min(0.45,Math.max(0.13,d*0.35));
+    await route.move(dx/d*magnitude,-dz/d*magnitude);
+    await advance(page,60);
+  }
+  await route.move(0,0.2);await advance(page,120);
+  await route.stop();await advance(page,400);
+  const placed=await page.locator("#battle-status").evaluate(n=>JSON.parse(n.dataset.position));
+  assert.ok(Math.hypot(placed[0]-2,placed[2]+4.3)<0.2, "Manual contact fixture physically approaches the dummy");
   assert.equal(await sequence(page), 0);
   assert.equal(await contacts(page), 0);
   await tap(page, native, "punch", 31);
