@@ -1,3 +1,4 @@
+import { assertPhysicsInventory } from "./slider-test-utils.mjs";
 import { expandDeveloperSections } from "./slider-test-utils.mjs";
 import assert from "node:assert/strict";
 import { unlockSlider } from "./slider-test-utils.mjs";
@@ -55,7 +56,7 @@ export async function checkEnemySettings(page, native) {
     await page.locator("#enemy-settings-controls .physics-row").count(),
     7,
   );
-  assert.equal(await page.locator("#physics-fields .physics-row").count(), 8);
+  await assertPhysicsInventory(page);
   await tune(page, { attackFrequency: 0, maxEnemies: 16, speed: 5 });
   await page.clock.runFor(120);
   await page.locator("#enemy-acceleration").scrollIntoViewIfNeeded();

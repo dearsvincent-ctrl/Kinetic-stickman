@@ -1,3 +1,4 @@
+import { SANDBOX_PARAMETERS } from "../src/sandbox/PhysicsSandbox.js";
 import assert from "node:assert/strict";
 
 /** Native adjustment requires the player's explicit, individual unlock.
@@ -36,4 +37,20 @@ export async function expandDeveloperSections(page) {
     !(await page.locator("#physics-panel").evaluate((n) => n.hidden))
   )
     await page.locator("#developer-expand-all").click();
+}
+
+/** Preserve every original physics widget and any newly registered movement
+ * parameter; inventory assertions must not freeze the pre-braking count. */
+export async function assertPhysicsInventory(page) {
+  const expected = SANDBOX_PARAMETERS.filter(
+    (p) => p.group !== "combat" && p.group !== "abilities",
+  ).map((p) => `physics-${p.id}`);
+  const actual = await page
+    .locator('#physics-fields .physics-row input[type="range"]')
+    .evaluateAll((inputs) => inputs.map((input) => input.id));
+  assert.deepEqual(
+    actual,
+    expected,
+    "Original physics sliders plus registered movement controls remain accessible exactly once",
+  );
 }

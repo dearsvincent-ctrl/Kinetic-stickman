@@ -1,3 +1,4 @@
+import { assertPhysicsInventory } from "./slider-test-utils.mjs";
 import { expandDeveloperSections } from "./slider-test-utils.mjs";
 import assert from "node:assert/strict";
 import { stick } from "./acrobatic-browser.mjs";
@@ -76,7 +77,7 @@ export async function checkCombatStrength(page, native) {
   await page.goto(url.href, { waitUntil: "networkidle" });
   await advance(page, 450);
   await open(page);
-  assert.equal(await page.locator("#physics-fields .physics-row").count(), 8);
+  await assertPhysicsInventory(page);
   assert.equal(
     await page.locator("#strength-controls .physics-row").count(),
     2,

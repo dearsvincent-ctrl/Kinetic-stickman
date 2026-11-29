@@ -1,3 +1,4 @@
+import { assertPhysicsInventory } from "./slider-test-utils.mjs";
 import { expandDeveloperSections } from "./slider-test-utils.mjs";
 import assert from "node:assert/strict";
 import { unlockSlider } from "./slider-test-utils.mjs";
@@ -52,7 +53,7 @@ export async function checkPunchAim(page, native) {
   await disableFreeflow(page);
   await page.locator("#physics-toggle").click();
   await expandDeveloperSections(page);
-  assert.equal(await page.locator("#physics-fields .physics-row").count(), 8);
+  await assertPhysicsInventory(page);
   assert.equal(
     await page.locator("#aim-assist-controls .physics-row").count(),
     3,
