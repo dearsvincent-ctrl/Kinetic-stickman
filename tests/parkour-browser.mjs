@@ -179,16 +179,28 @@ export async function checkParkour(page, native) {
   assert.ok(poleSeen);
   await s.move(0, 0);
   await advance(page, 500);
-  assert.equal((await read(page)).mode, "perch");
-  assert.ok(Math.abs((await read(page)).position[1] - 8) < 0.02);
+  const perched = await read(page);
+  assert.equal(perched.mode, "perch");
+  assert.ok(Math.abs(perched.position[1] - 8) < 0.02);
   await page.screenshot({ path: "test-results/v081-pole-perch.png" });
   await s.move(1, 0);
   await s.tap("jump");
-  await advance(page, 140);
+  // HUD positions update every 80 ms. Wait for a physical takeoff sample,
+  // rather than depending on the earlier route's absolute offset/frame phase.
+  await until(
+    page,
+    (a) =>
+      a.mode === "free" &&
+      a.jumpCount === 1 &&
+      a.position[0] > perched.position[0] + 0.25 &&
+      a.position[1] > perched.position[1] + 0.15,
+    600,
+    20,
+  );
   const jumped = await read(page);
   assert.equal(jumped.mode, "free");
   assert.equal(jumped.jumpCount, 1);
-  assert.ok(jumped.position[0] > 60.3 && jumped.position[1] > 8);
+  assert.ok(jumped.position[0] - perched.position[0] < 4);
   await s.enter("punch");
   await advance(page, 140);
   assert.equal((await read(page)).action, "punch");
