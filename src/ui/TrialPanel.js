@@ -165,6 +165,7 @@ export class TrialPanel {
     }
   }
   refresh() {
+    this.game.combatPolishPanel.sections.get("agility-trials")?.refresh();
     const t = this.trials;
     this.select.value = t.settings.layout;
     this.ghost.checked = t.settings.ghost;
