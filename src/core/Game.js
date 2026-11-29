@@ -1,3 +1,4 @@
+import { loadAirborneSettings } from "../sandbox/AirborneAnimationSettings.js";
 import { DeveloperMenu } from "../ui/DeveloperMenu.js";
 import { freshCharacterState } from "../progression/CharacterProgression.js";
 import { CharacterProgression } from "../progression/CharacterProgression.js";
@@ -262,6 +263,7 @@ export class Game {
         this.controller.config.analogue,
       ),
       blockButton: document.querySelector("#block-button"),
+      brakeButton: document.querySelector("#brake-button"),
       punchButton: document.querySelector("#punch-button"),
       kickButton: document.querySelector("#kick-button"),
       enableDash: new URLSearchParams(location.search).get("sandbox") === "1",
@@ -336,6 +338,7 @@ export class Game {
       freeflow: this.freeflow,
       animator: this.animator,
       animation: this.animationPreferences,
+      airborne: loadAirborneSettings(cameraStorage) ?? undefined,
       storage: cameraStorage,
     });
     this.progression.subscribe((character, { mechanics }) => {
@@ -675,6 +678,8 @@ export class Game {
     context.velocity.copy(this.cameraVelocity);
     context.grounded = jump.canActOnGround || jump.ready;
     context.floorHeight = jump.floorHeight ?? 0;
+    context.braking = this.controller.braking?.active ?? false;
+    context.brakingDeceleration = this.controller.braking?.deceleration ?? 0;
     context.verticalVelocity = context.velocity.y;
     context.landingSpeed = jump.phase === "landing" ? jump.landingSpeed : 0;
     for (let i = 0; i < 2; i++) {
@@ -701,9 +706,21 @@ export class Game {
 
   refreshPolishTelemetry() {
     const out = this.polishTelemetry;
+    const brakeButton = this.input?.brakeButton;
+    if (brakeButton) {
+      const b = this.controller.braking;
+      brakeButton.dataset.braking = String(b.active);
+      brakeButton.dataset.stopTime = String(b.stoppingTime ?? "pending");
+      brakeButton.dataset.stopDistance = String(
+        b.stoppingDistance ?? "pending",
+      );
+    }
     if (!out) return;
-    if (this.physicsSandbox?.enabled)
+    if (this.physicsSandbox?.enabled) {
       out.ground = this.controller.groundTelemetry;
+      out.braking = this.controller.braking;
+      out.airborne = this.animator.aerodynamics.diagnostics;
+    }
     const fx = this.speedEffects;
     Object.assign(out.effects, {
       dustEmissions: fx.dustEmissions,
@@ -830,7 +847,11 @@ export class Game {
           jump: this.controller.jump,
           sandbox: this.physicsSandbox.enabled && this.sandboxModified,
           recovery: this.momentumRecovery,
+          braking: this.controller.braking,
           parkour: this.controller.parkour,
+          movement: this.controller,
+          rotation: this.bodyRotation,
+          freeflow: this.freeflow,
         });
         this.acrobaticPresenter.apply(
           STEP,
@@ -1226,6 +1247,7 @@ export class Game {
         strikeRadius: this.dummy.target.strikeRadius,
       },
       animation: {
+        aerodynamics: this.animator.aerodynamics.diagnostics,
         jointRotations: Object.fromEntries(
           Object.entries(this.character.joints).map(([name, joint]) => [
             name,

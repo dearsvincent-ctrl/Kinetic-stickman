@@ -241,13 +241,21 @@ test("v087 normal play loads visual aggression without constructing developer co
   const before = globalThis.location;
   globalThis.location = { search: "" };
   try {
-    const animator = { locomotion: { aggression: 1 } };
+    const animator = {
+      locomotion: { aggression: 1 },
+      aerodynamics: {
+        configure(values) {
+          this.config = values;
+        },
+      },
+    };
     const panel = new CombatPolishPanel({
       animator,
       animation: { sprintAggression: 1.35 },
     });
     assert.equal(animator.locomotion.aggression, 1.35);
     assert.equal(panel.animation.sprintAggression, 1.35);
+    assert.equal(animator.aerodynamics.config.enabled, true);
   } finally {
     if (before === undefined) delete globalThis.location;
     else globalThis.location = before;

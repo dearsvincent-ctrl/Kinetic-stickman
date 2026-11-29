@@ -688,8 +688,9 @@ export class ProgressionBalancingPanel {
     this.diagnosticTime += dt;
     if (this.diagnosticTime < 0.1) return;
     this.diagnosticTime = 0;
-    const t = controller.groundTelemetry;
-    this.diagnosticOutput.textContent = `Actual ${controller.velocity.length().toFixed(2)} / requested ${t.requestedSpeed.toFixed(2)} m/s · heading ${((t.currentHeading * 180) / Math.PI).toFixed(0)}° / ${((t.requestedHeading * 180) / Math.PI).toFixed(0)}° · acceleration ${t.timeToSpeed ?? "pending"} s · stop ${t.timeToStop ?? "pending"} s · turn ${t.timeToDirection ?? "pending"} s`;
+    const t = controller.groundTelemetry,
+      b = controller.braking;
+    this.diagnosticOutput.textContent = `Actual ${controller.velocity.length().toFixed(2)} / requested ${t.requestedSpeed.toFixed(2)} m/s · heading ${((t.currentHeading * 180) / Math.PI).toFixed(0)}° / ${((t.requestedHeading * 180) / Math.PI).toFixed(0)}° · acceleration ${t.timeToSpeed ?? "pending"} s · stop ${t.timeToStop ?? "pending"} s · turn ${t.timeToDirection ?? "pending"} s · active brake ${b?.engaged ? "engaged" : "off"} · stop ${b?.stoppingTime?.toFixed(3) ?? "pending"} s / ${b?.stoppingDistance?.toFixed(2) ?? "pending"} m · travelled ${b?.distance?.toFixed(2) ?? 0} m`;
   }
   updateBuildStatus() {
     if (!this.buildStatus) return;

@@ -1,3 +1,5 @@
+import { AerodynamicAnimator } from "./AerodynamicAnimator.js";
+import { BrakingAnimator } from "./BrakingAnimator.js";
 import { DashPresentation } from "./DashPresentation.js";
 import { MathUtils, Quaternion, Vector3 } from "three";
 import { LocomotionAnimator } from "./LocomotionAnimator.js";
@@ -51,6 +53,7 @@ export class CharacterAnimator {
     this.style = resolveAnimationStyle(style);
     this.locomotion = new LocomotionAnimator(this.style.locomotion);
     this.motion = new MotionPresentation(this.style.motion);
+    this.brakingAnimation = new BrakingAnimator(character);
     this.recoveryAnimation = new MomentumRecoveryAnimator(character);
     this.groundBalance = new GroundCombatBalance(character);
     this.coordination = new AthleticCoordination(this.style.coordination);
@@ -60,6 +63,11 @@ export class CharacterAnimator {
     this.dashAnimation = new DashAnimator(character, this.style.groundDash);
     this.attackAnimation = new AttackAnimator(this.style.punch);
     this.jumpAnimation = new JumpAnimator(character, this.style.jump);
+    // The player enables this via presentation preferences; NPC gait owners
+    // retain their authored flight poses unless explicitly configured.
+    this.aerodynamics = new AerodynamicAnimator(character, { enabled: false });
+    this.airVelocity = new Vector3();
+    this.airContext = {};
     this.aerialDashAnimation = new AerialDashAnimator(
       character,
       this.style.aerialDash,
@@ -111,10 +119,19 @@ export class CharacterAnimator {
       jump,
       sandbox = false,
       recovery,
+      braking,
+      parkour,
+      movement,
+      rotation,
+      freeflow,
     } = {},
   ) {
     if (!Number.isFinite(dt) || dt <= 0) return;
-    if (!this.initialized) this.continuity.reset();
+    if (!this.initialized) {
+      this.continuity.reset();
+      this.aerodynamics.reset();
+      this.brakingAnimation.reset();
+    }
     if (sandbox) dash = this.dashPresentation.sample(dt, dash);
     const root = this.character.root;
     this.groundHeight =
@@ -189,6 +206,8 @@ export class CharacterAnimator {
     this.velocity
       .subVectors(root.position, this.previousPosition)
       .multiplyScalar(1 / dt);
+    this.airVelocity.copy(movement?.velocity ?? this.velocity);
+    this.airVelocity.y = jump?.verticalVelocity ?? 0;
     if (sandbox) this.velocity.multiplyScalar(visualRatio);
     this.previousPosition.copy(root.position);
     this.rootYaw.copy(root.quaternion);
@@ -277,12 +296,34 @@ export class CharacterAnimator {
       this.combatWeight,
       blocking,
     );
+    this.airContext.rotation = rotation;
+    this.airContext.dash = dash;
+    this.airContext.combat = combat;
+    this.airContext.parkour = parkour;
+    this.airContext.freeflow = freeflow;
+    this.airContext.desired = movement?.desired;
+    this.aerodynamics.plan(
+      dt,
+      jump,
+      this.footList,
+      this.airVelocity,
+      this.airContext,
+    );
     this.jumpWeight = this.jumpAnimation.weight;
     this.aerialDashAnimation.update(dt, dash, jump, this.footList, blocking);
     this.airDashWeight = this.aerialDashAnimation.weight;
     this.aerialAttackAnimation.update(dt, combat, jump, this.footList);
     this.aerialAttackWeight = this.aerialAttackAnimation.weight;
     this.recoveryAnimation.plan(dt, recovery, this.feet, jump, dash, combat);
+    this.brakingAnimation.plan(
+      dt,
+      braking,
+      this.feet,
+      jump,
+      dash,
+      combat,
+      parkour,
+    );
     this.groundBalance.plan(dt, combat, jump, speed, this.feet);
     if (dashOwnsFeet || jumpOwnsFeet || this.aerialAttackWeight > 0) {
       // Resume the ordinary planner from the physical landing, without a
@@ -324,6 +365,7 @@ export class CharacterAnimator {
         (1 - this.jumpWeight),
     );
     this.recoveryAnimation.apply(this.pose, recovery, root.quaternion);
+    this.brakingAnimation.apply(this.pose);
     this.combat.apply(
       this.pose,
       gait.movementBlend,
@@ -336,6 +378,7 @@ export class CharacterAnimator {
       combat?.attack.context?.environment === "air";
     if (!aerialPunch) this.attackAnimation.apply(this.pose);
     this.jumpAnimation.apply(this.pose);
+    this.aerodynamics.apply(this.pose, this.jumpAnimation);
     this.aerialDashAnimation.apply(this.pose);
     this.aerialAttackAnimation.apply(this.pose);
     if (aerialPunch) this.attackAnimation.apply(this.pose, true);

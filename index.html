@@ -34,7 +34,7 @@
           <span class="brand-sub">MOVEMENT<br />LABORATORY</span>
         </a>
         <div class="top-actions">
-          <span class="version">PROTOTYPE <b>0.9.3.1</b></span>
+          <span class="version">PROTOTYPE <b>0.9.4</b></span>
           <span class="fps"
             ><span class="live-dot"></span><b id="fps-value">—</b
             ><span>FPS</span></span
@@ -243,6 +243,17 @@
           <span>BLOCK</span>
         </button>
         <button
+          id="brake-button"
+          class="brake-button block-button"
+          aria-label="Hold to brake on ground"
+          aria-pressed="false"
+          title="Hold to brake (B)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 4v16M19 4v16M8 7v10m4-10v10m4-10v10" /></svg
+          ><span>BRAKE</span>
+        </button>
+        <button
           id="jump-button"
           class="jump-button"
           aria-label="Jump"
@@ -436,6 +447,13 @@
             </dd>
           </div>
           <div>
+            <dt>Brake</dt>
+            <dd>
+              Hold BRAKE <span>or B</span> for controlled ground stopping.
+              Release to resume. Air steering, jumps and attacks stay available.
+            </dd>
+          </div>
+          <div>
             <dt>Block</dt>
             <dd>
               Hold or slide onto BLOCK to guard and pause attacks
@@ -484,8 +502,9 @@
             <dd>
               DEV → Enemy Abilities edits Standard, Acrobat, Leaper and Heavy.
               Enemy Settings and Tag Mode each have their own custom group.
-              Global population limits still apply. Named sandbox builds can save profiles and groups. Player physics
-              and the original saved settings stay separate.
+              Global population limits still apply. Named sandbox builds can
+              save profiles and groups. Player physics and the original saved
+              settings stay separate.
             </dd>
           </div>
           <div>

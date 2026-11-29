@@ -80,6 +80,9 @@ export function resolveMovementConfig(options = {}) {
   return Object.freeze({
     abilities: resolveAbilities(config.abilities),
     ground: resolveGround(config.ground),
+    brakingStrength: Number.isFinite(config.brakingStrength)
+      ? Math.max(0.1, Math.min(10000, config.brakingStrength))
+      : 1,
     locomotion: Object.freeze(locomotion),
     analogue: createAnalogueProfile(locomotion, config.analogue),
     groundDash: dashProfile(

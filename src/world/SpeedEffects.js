@@ -62,6 +62,7 @@ export class SpeedEffects {
       intensity: 0,
     };
     this._disposed = false;
+    this._brakeRemainder = 0;
 
     this.dustPositions = new Float32Array(SPEED_EFFECT_LIMITS.dust * 3);
     this.dustSizes = new Float32Array(SPEED_EFFECT_LIMITS.dust);
@@ -139,30 +140,35 @@ export class SpeedEffects {
       const mesh = new Group();
       mesh.name = "sonicPressureFront";
       const bands = Array.from({ length: 3 }, (_, i) => {
-        const band = new Mesh(this.ringGeometry, new MeshBasicMaterial({
-          color: i === 0 ? 0xe3ffff : 0x9ddde7,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-          side: DoubleSide,
-          blending: AdditiveBlending,
-        }));
+        const band = new Mesh(
+          this.ringGeometry,
+          new MeshBasicMaterial({
+            color: i === 0 ? 0xe3ffff : 0x9ddde7,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+            side: DoubleSide,
+            blending: AdditiveBlending,
+          }),
+        );
         const size = 1 - i * 0.135;
         band.scale.set(size, size, 1);
         band.position.z = i * -0.1;
         return band;
       });
       const shells = Array.from({ length: 2 }, (_, i) => {
-        const shell = new Mesh(this.shellGeometry, new ShaderMaterial({
-          transparent: true,
-          depthWrite: false,
-          side: DoubleSide,
-          blending: AdditiveBlending,
-          uniforms: {
-            tint: { value: new Color(i === 0 ? 0xa0e4f1 : 0xd4faff) },
-            alpha: { value: 0 },
-          },
-          vertexShader: `
+        const shell = new Mesh(
+          this.shellGeometry,
+          new ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: DoubleSide,
+            blending: AdditiveBlending,
+            uniforms: {
+              tint: { value: new Color(i === 0 ? 0xa0e4f1 : 0xd4faff) },
+              alpha: { value: 0 },
+            },
+            vertexShader: `
             varying vec3 viewNormal;
             varying vec3 viewDirection;
             void main() {
@@ -172,7 +178,7 @@ export class SpeedEffects {
               gl_Position = projectionMatrix * view;
             }
           `,
-          fragmentShader: `
+            fragmentShader: `
             uniform vec3 tint;
             uniform float alpha;
             varying vec3 viewNormal;
@@ -186,17 +192,21 @@ export class SpeedEffects {
               #include <colorspace_fragment>
             }
           `,
-        }));
+          }),
+        );
         shell.scale.set(1 - i * 0.13, 1 - i * 0.13, 0.42 + i * 0.18);
         return shell;
       });
-      const ground = new Mesh(this.ringGeometry, new MeshBasicMaterial({
-        color: 0xd6c8ac,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        side: DoubleSide,
-      }));
+      const ground = new Mesh(
+        this.ringGeometry,
+        new MeshBasicMaterial({
+          color: 0xd6c8ac,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: DoubleSide,
+        }),
+      );
       ground.name = "sonicGroundSweep";
       ground.rotation.x = -Math.PI / 2;
       ground.visible = false;
@@ -357,8 +367,10 @@ export class SpeedEffects {
       ...this.settings,
       ...values,
     });
-    if (this.settings.dustDensity === 0 || this.settings.dustIntensity === 0)
+    if (this.settings.dustDensity === 0 || this.settings.dustIntensity === 0) {
       this._dustRemainder = 0;
+      this._brakeRemainder = 0;
+    }
     return this.settings;
   }
 
@@ -426,7 +438,10 @@ export class SpeedEffects {
       p.vy = 0.4 + this._random() * 0.7;
       p.life = 0.5 + this._random() * 0.25;
       p.size = (0.6 + this._random() * 0.6) * Math.min(2, speedScale);
-      p.opacity = Math.min(0.5, (0.22 + strength * 0.08) * this.settings.dustIntensity);
+      p.opacity = Math.min(
+        0.5,
+        (0.22 + strength * 0.08) * this.settings.dustIntensity,
+      );
     }
   }
 
@@ -511,9 +526,12 @@ export class SpeedEffects {
       p.width = (0.05 + strength * 0.025) * speedScale;
       p.length = (2 + this._random() * 2 + Math.min(2, strength)) * speedScale;
       p.strength = Math.min(1, 0.5 + strength * 0.2);
-      p.radialX = this._side.x * Math.cos(angle) + this._frameUp.x * Math.sin(angle);
-      p.radialY = this._side.y * Math.cos(angle) + this._frameUp.y * Math.sin(angle);
-      p.radialZ = this._side.z * Math.cos(angle) + this._frameUp.z * Math.sin(angle);
+      p.radialX =
+        this._side.x * Math.cos(angle) + this._frameUp.x * Math.sin(angle);
+      p.radialY =
+        this._side.y * Math.cos(angle) + this._frameUp.y * Math.sin(angle);
+      p.radialZ =
+        this._side.z * Math.cos(angle) + this._frameUp.z * Math.sin(angle);
       p.spread = r.radius * 0.32;
       p.travel = 4 * speedScale;
       p.parent = index;
@@ -632,6 +650,37 @@ export class SpeedEffects {
       }
     } else this._dustRemainder = 0;
 
+    if (
+      grounded &&
+      context.braking &&
+      horizontal > 2.5 &&
+      finite(context.brakingDeceleration) > 0 &&
+      this.settings.dustIntensity > 0 &&
+      this.settings.dustDensity > 0
+    ) {
+      const force = Math.min(
+        3,
+        Math.log2(1 + horizontal / 5.2) *
+          Math.sqrt(Math.max(0, context.brakingDeceleration) / 12),
+      );
+      this._brakeRemainder = Math.min(
+        8,
+        this._brakeRemainder +
+          dt * Math.min(60, 5 + force * 15) * this.settings.dustDensity,
+      );
+      while (this._brakeRemainder >= 1) {
+        this._brakeRemainder--;
+        this._emitDust(
+          x - dx * 0.22 + dz * (this._footSide ? 0.18 : -0.18),
+          floor,
+          z - dz * 0.22 - dx * (this._footSide ? 0.18 : -0.18),
+          dx,
+          dz,
+          Math.max(0.2, force),
+        );
+        this._footSide = !this._footSide;
+      }
+    } else this._brakeRemainder = 0;
     this._previousHorizontal = horizontal;
     this._previousDX = dx;
     this._previousDZ = dz;
@@ -684,9 +733,14 @@ export class SpeedEffects {
       }
       this._activeRings++;
       if (p.following) {
-        const fraction = dt > 0 ? clamp01((BOOM_FOLLOW_TIME - previousAge) / dt) : 1;
+        const fraction =
+          dt > 0 ? clamp01((BOOM_FOLLOW_TIME - previousAge) / dt) : 1;
         p.mesh.position.lerp(this._actorPosition, fraction);
-        p.ground.position.set(p.mesh.position.x, p.floor + 0.055, p.mesh.position.z);
+        p.ground.position.set(
+          p.mesh.position.x,
+          p.floor + 0.055,
+          p.mesh.position.z,
+        );
         if (p.age >= BOOM_FOLLOW_TIME) p.following = false;
       }
       const t = p.age / p.life;
@@ -766,6 +820,7 @@ export class SpeedEffects {
     this._footCursor = 0;
     this._footSide = false;
     this._dustRemainder = 0;
+    this._brakeRemainder = 0;
     this._horizontalSpeed = 0;
     this._actualSpeed = 0;
     this._shockwaveRadius = 0;

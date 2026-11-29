@@ -11,7 +11,7 @@ import {
 } from "../src/sandbox/PhysicsSandbox.js";
 import { stick } from "./acrobatic-browser.mjs";
 import { checkLayoutEditorEdges } from "./layout-editor-edge-cases.mjs";
-const ids = ["move", "block", "jump", "punch", "kick"];
+const ids = ["move", "block", "jump", "punch", "kick", "brake"];
 const sel = (id) => (id === "move" ? "#joystick" : `#${id}-button`);
 const advance = (p, ms) => p.clock.runFor(ms);
 const snap = (p) => p.evaluate(() => window.__KINETIC__?.snapshot() ?? null);
@@ -228,18 +228,29 @@ export async function checkGameplay(page, native) {
   // Position from actual collision-resolved motion, rather than inheriting
   // the old exponential controller's fixed-duration travel assumptions.
   const route = await stick(page, native);
-  for (let step=0;step<160;step++) {
-    const position=await page.locator("#battle-status").evaluate(n=>JSON.parse(n.dataset.position));
-    const dx=2-position[0], dz=-4.3-position[2], d=Math.hypot(dx,dz);
-    if(d<0.055) break;
-    const magnitude=Math.min(0.45,Math.max(0.13,d*0.35));
-    await route.move(dx/d*magnitude,-dz/d*magnitude);
-    await advance(page,60);
+  for (let step = 0; step < 160; step++) {
+    const position = await page
+      .locator("#battle-status")
+      .evaluate((n) => JSON.parse(n.dataset.position));
+    const dx = 2 - position[0],
+      dz = -4.3 - position[2],
+      d = Math.hypot(dx, dz);
+    if (d < 0.055) break;
+    const magnitude = Math.min(0.45, Math.max(0.13, d * 0.35));
+    await route.move((dx / d) * magnitude, (-dz / d) * magnitude);
+    await advance(page, 60);
   }
-  await route.move(0,0.2);await advance(page,120);
-  await route.stop();await advance(page,400);
-  const placed=await page.locator("#battle-status").evaluate(n=>JSON.parse(n.dataset.position));
-  assert.ok(Math.hypot(placed[0]-2,placed[2]+4.3)<0.2, "Manual contact fixture physically approaches the dummy");
+  await route.move(0, 0.2);
+  await advance(page, 120);
+  await route.stop();
+  await advance(page, 400);
+  const placed = await page
+    .locator("#battle-status")
+    .evaluate((n) => JSON.parse(n.dataset.position));
+  assert.ok(
+    Math.hypot(placed[0] - 2, placed[2] + 4.3) < 0.2,
+    "Manual contact fixture physically approaches the dummy",
+  );
   assert.equal(await sequence(page), 0);
   assert.equal(await contacts(page), 0);
   await tap(page, native, "punch", 31);
@@ -400,7 +411,7 @@ export async function checkGameplay(page, native) {
   );
   await checkLayoutEditorEdges(page, (ms) => advance(page, ms));
   console.log(
-    "PASS: legacy migration, 5 independent editor controls, save/refresh/cancel/reset, relocated slides and compact-screen editor",
+    "PASS: legacy migration, 6 independent editor controls, save/refresh/cancel/reset, relocated slides and compact-screen editor",
   );
   await checkSandbox(page, native);
 }

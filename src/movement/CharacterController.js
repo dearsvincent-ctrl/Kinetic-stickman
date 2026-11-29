@@ -47,6 +47,22 @@ export class CharacterController {
     this.facingTurnRate = facingTurnRate;
     this.facingResponse = facingResponse;
     this.motionDriver = null;
+    this.brakingRequested = false;
+    this.braking = {
+      requested: false,
+      engaged: false,
+      wasEngaged: false,
+      active: false,
+      sequence: 0,
+      elapsed: 0,
+      distance: 0,
+      initialSpeed: 0,
+      deceleration: 0,
+      stoppingTime: null,
+      stoppingDistance: null,
+      direction: new Vector3(0, 0, -1),
+      normal: new Vector3(0, 1, 0),
+    };
     this.groundTurnSign = 1;
     this.groundTelemetry = {
       currentSpeed: 0,
@@ -166,6 +182,11 @@ export class CharacterController {
 
   update(dt, input, cameraYaw, facingTarget = null, motionDriver = null) {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    this.brakingRequested = Boolean(input.braking);
+    this.braking.requested = this.brakingRequested;
+    this.braking.wasEngaged = this.braking.engaged;
+    this.braking.engaged = this.braking.active = false;
+    this.braking.deceleration = 0;
     // A fourth-argument velocity intent is also accepted by small adapters;
     // existing callers retain the original fourth-argument facing target.
     if (!motionDriver && facingTarget?.velocity) {
@@ -502,7 +523,17 @@ export class CharacterController {
     }
     if (this.config.ground) {
       advanceGround(this, dt);
-      this.move(dt);
+      const travelled = this.move(dt);
+      if (this.braking.engaged) {
+        this.braking.distance += travelled;
+        if (
+          this.velocity.length() < 0.01 &&
+          this.braking.stoppingTime == null
+        ) {
+          this.braking.stoppingTime = this.braking.elapsed;
+          this.braking.stoppingDistance = this.braking.distance;
+        }
+      }
       return;
     }
     this.velocity.lerp(
@@ -625,6 +656,8 @@ export class CharacterController {
   }
 
   stop() {
+    this.brakingRequested = false;
+    this.braking.engaged = this.braking.active = this.braking.requested = false;
     this.motionDriver = null;
     this.parkour?.cancel(this);
     this.blockedInputHeading = null;

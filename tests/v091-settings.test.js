@@ -210,19 +210,24 @@ async function adapterFixture() {
   game.followCamera = { configure() {} };
   game.speedEffects = { config: v.effects };
   game.freeflow = { config: v.freeflow };
-  game.combatPolishPanel = { animation: v.animation, sections: new Map() };
+  game.combatPolishPanel = {
+    animation: v.animation,
+    airborne: v.airborne,
+    sections: new Map(),
+  };
   for (const [family, id] of [
     ["reactions", "enemy-reactions"],
     ["effects", "speed-effects"],
     ["freeflow", "freeflow-combat"],
     ["animation", "animation-polish"],
+    ["airborne", "airborne-animation"],
   ])
     game.combatPolishPanel.sections.set(id, {
       commit(x) {
         if (family === "reactions") game.battle.reactionSettings = x;
         else if (family === "effects") game.speedEffects.config = x;
         else if (family === "freeflow") game.freeflow.config = x;
-        else game.combatPolishPanel.animation = x;
+        else game.combatPolishPanel[family] = x;
       },
     });
   return {
@@ -260,7 +265,18 @@ test("v091 named build application restores both contexts, preserves UI preferen
     combat: { ...CONFIG_DEFAULTS.camera.combat, baseFov: 80 },
     tag: { ...CONFIG_DEFAULTS.camera.tag, baseFov: 100 },
   };
+  saved.values.airborne = {
+    ...CONFIG_DEFAULTS.airborne,
+    enabled: false,
+    strength: 1.4,
+  };
   adapter.apply(saved);
+  assert.equal(game.combatPolishPanel.airborne.enabled, false);
+  assert.equal(game.combatPolishPanel.airborne.strength, 1.4);
+  const movementBeforeReset = game.physicsSandbox.values.movement;
+  adapter.resetCategory("visuals");
+  assert.deepEqual(game.combatPolishPanel.airborne, CONFIG_DEFAULTS.airborne);
+  assert.equal(game.physicsSandbox.values.movement, movementBeforeReset);
   assert.equal(game.cameraPreferences.values.combat.baseFov, 80);
   assert.equal(game.cameraPreferences.values.tag.baseFov, 100);
   assert.equal(game.battle.mode, "tag");

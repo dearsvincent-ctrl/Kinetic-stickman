@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // Shared native-browser regressions for the editor's viewport/utility edges.
 // They use the visible controls and browser storage, never game-state writes.
 export async function checkLayoutEditorEdges(page, advance) {
-  const ids = ["move", "block", "jump", "punch", "kick"];
+  const ids = ["move", "block", "jump", "punch", "kick", "brake"];
   const rects = () =>
     page.evaluate(() =>
       Object.fromEntries(

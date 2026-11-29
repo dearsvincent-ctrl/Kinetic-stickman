@@ -1,0 +1,82 @@
+{
+  "version": "0.9.4",
+  "hz": 120,
+  "groundAcceleration": 1,
+  "agility": 1,
+  "brakingStrength": 1,
+  "stopTolerance": 0.01,
+  "results": [
+    {
+      "speedMultiplier": 1,
+      "initialSpeed": 5.2,
+      "passive": {
+        "seconds": 1.425,
+        "metres": 4.504
+      },
+      "active": {
+        "seconds": 0.325,
+        "metres": 0.891
+      }
+    },
+    {
+      "speedMultiplier": 3,
+      "initialSpeed": 15.600000000000001,
+      "passive": {
+        "seconds": 5.417,
+        "metres": 46.051
+      },
+      "active": {
+        "seconds": 1.033,
+        "metres": 8.298
+      }
+    },
+    {
+      "speedMultiplier": 5,
+      "initialSpeed": 26,
+      "passive": {
+        "seconds": 9.417,
+        "metres": 129.242
+      },
+      "active": {
+        "seconds": 1.75,
+        "metres": 23.113
+      }
+    },
+    {
+      "speedMultiplier": 20,
+      "initialSpeed": 104,
+      "passive": {
+        "seconds": 39.417,
+        "metres": 2079.236
+      },
+      "active": {
+        "seconds": 7.092,
+        "metres": 370.372
+      }
+    },
+    {
+      "speedMultiplier": 50,
+      "initialSpeed": 260,
+      "passive": {
+        "seconds": 99.417,
+        "metres": 12999.235
+      },
+      "active": {
+        "seconds": 17.775,
+        "metres": 2315.029
+      }
+    },
+    {
+      "speedMultiplier": 100,
+      "initialSpeed": 520,
+      "passive": {
+        "seconds": 199.417,
+        "metres": 51999.235
+      },
+      "active": {
+        "seconds": 35.583,
+        "metres": 9260.235
+      }
+    }
+  ]
+}

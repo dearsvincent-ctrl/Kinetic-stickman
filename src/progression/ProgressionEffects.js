@@ -44,6 +44,7 @@ export function progressionEffects(
       analogue: undefined,
       abilities,
       ground: { ...character.rules.ground },
+      brakingStrength: tuning.brakingStrength * v.brakingStrength,
       locomotion: {
         walkSpeed: source.locomotion.walkSpeed * v.maximumVelocity,
         runSpeed: source.locomotion.runSpeed * v.maximumVelocity,

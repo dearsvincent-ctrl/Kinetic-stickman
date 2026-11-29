@@ -15,6 +15,7 @@ const SELECTORS = {
   kick: "#kick-button",
   block: "#block-button",
   jump: "#jump-button",
+  brake: "#brake-button",
 };
 const LABELS = {
   move: "Move",
@@ -22,6 +23,7 @@ const LABELS = {
   kick: "Kick",
   block: "Block",
   jump: "Jump",
+  brake: "Brake",
 };
 const POSITION_PROPERTIES = [
   "position",

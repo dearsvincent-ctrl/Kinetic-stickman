@@ -19,6 +19,7 @@ const GAME_KEYS = new Set([
   "KeyG",
   "KeyE",
   "KeyQ",
+  "KeyB",
   "Space",
 ]);
 const DEAD_ZONE = 0.1;
@@ -42,6 +43,7 @@ export class InputController {
     onAttackHold = () => {},
     onCombatReset = () => {},
     blockButton,
+    brakeButton,
     dashButton,
     jumpButton,
     onReset,
@@ -62,6 +64,8 @@ export class InputController {
     this.onCombatReset = onCombatReset;
     this.punchHeld = this.kickHeld = false;
     this.blockButton = blockButton;
+    this.brakeButton = brakeButton;
+    this.braking = false;
     this.dashButton = dashButton;
     this.jumpButton = jumpButton;
     this.onReset = onReset ?? (() => {});
@@ -212,6 +216,12 @@ export class InputController {
       {
         id: "block",
         element: blockButton,
+        behavior: ActionBehavior.HOLD,
+        onHoldChange: () => this.updateState(),
+      },
+      {
+        id: "brake",
+        element: brakeButton,
         behavior: ActionBehavior.HOLD,
         onHoldChange: () => this.updateState(),
       },
@@ -433,6 +443,9 @@ export class InputController {
         : Math.min(1, Math.hypot(this.move.x, this.move.y));
     this.sprinting = this.movementMagnitude >= 0.9;
     this.blocking = this.actions.isHeld("block") || this.keys.has("KeyQ");
+    this.braking = this.actions.isHeld("brake") || this.keys.has("KeyB");
+    this.brakeButton?.classList.toggle("is-active", this.braking);
+    this.brakeButton?.setAttribute("aria-pressed", String(this.braking));
     for (const action of ["punch", "kick"]) {
       const held =
         this.actions.isHeld(action) ||

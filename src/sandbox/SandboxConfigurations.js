@@ -1,3 +1,7 @@
+import {
+  AIRBORNE_DEFAULTS,
+  sanitizeAirborneSettings,
+} from "./AirborneAnimationSettings.js";
 import { NORMAL_PHYSICS, sanitizePhysics } from "./PhysicsSandbox.js";
 import { AIM_ASSIST_DEFAULTS, sanitizeAimAssist } from "./AimAssistSettings.js";
 import {
@@ -40,6 +44,7 @@ export const CONFIG_DEFAULTS = Object.freeze({
   effects: SPEED_EFFECT_DEFAULTS,
   freeflow: FREEFLOW_DEFAULTS,
   animation: ANIMATION_DEFAULTS,
+  airborne: AIRBORNE_DEFAULTS,
 });
 /** Missing v1 fields gain safe current defaults. Unknown future versions fail
  * before applying anything. UI layout/locks/favourites are never part of a build. */
@@ -57,6 +62,7 @@ export function normalizeConfiguration(snapshot) {
     effects: sanitizeSpeedEffectSettings,
     freeflow: sanitizeFreeflowSettings,
     animation: sanitizeAnimationSettings,
+    airborne: sanitizeAirborneSettings,
   }))
     values[key] = fn(record(v[key]) ? v[key] : {});
   values.profiles = Object.fromEntries(

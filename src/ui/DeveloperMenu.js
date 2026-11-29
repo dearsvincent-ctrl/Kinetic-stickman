@@ -36,6 +36,7 @@ const SOURCE_CATEGORIES = {
   "tag-settings": "modes",
   "speed-effects": "visuals",
   "animation-polish": "visuals",
+  "airborne-animation": "visuals",
   "progression-testing": "movement",
   "progression-balancing": "movement",
 };
@@ -342,7 +343,9 @@ export class DeveloperMenu {
       !this.panel.contains(input) ||
       !input.id ||
       this.registry.entries.has(input.id) ||
-      input.closest(".developer-toolbar, #developer-configurations, [data-progression-library]")
+      input.closest(
+        ".developer-toolbar, #developer-configurations, [data-progression-library]",
+      )
     )
       return false;
     if (!["range", "checkbox", "select-one", "number"].includes(input.type))

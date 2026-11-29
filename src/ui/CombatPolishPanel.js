@@ -1,4 +1,10 @@
 import {
+  AIRBORNE_DEFAULTS,
+  AIRBORNE_PARAMETERS,
+  saveAirborneSettings,
+  sanitizeAirborneSettings,
+} from "../sandbox/AirborneAnimationSettings.js";
+import {
   REACTION_DEFAULTS,
   REACTION_PARAMETERS,
   saveReactions,
@@ -23,12 +29,22 @@ import {
 /** Small independent editors. SliderLocks observes new ranges automatically;
  * these controls never share the physics/aim/camera/layout storage keys. */
 export class CombatPolishPanel {
-  constructor({ effects, freeflow, animator, animation, storage, battle }) {
+  constructor({
+    effects,
+    freeflow,
+    animator,
+    animation,
+    airborne,
+    storage,
+    battle,
+  }) {
     this.storage = storage;
     this.sections = new Map();
     this.effects = effects;
     this.freeflow = freeflow;
     this.animator = animator;
+    this.airborne = sanitizeAirborneSettings(airborne);
+    animator.aerodynamics.configure(this.airborne);
     this.animation = sanitizeAnimationSettings(animation);
     animator.locomotion.aggression = this.animation.sprintAggression;
     if (new URLSearchParams(globalThis.location?.search).get("sandbox") !== "1")
@@ -45,6 +61,20 @@ export class CombatPolishPanel {
         defaults: REACTION_DEFAULTS,
         save: saveReactions,
       });
+    this.addSection({
+      id: "airborne-animation",
+      title: "Dynamic Airborne Animation",
+      parameters: AIRBORNE_PARAMETERS,
+      note: "Visual apparent airflow only: actual velocity drives lean and trailing limbs. Gravity, air steering, flips, strike paths and jump strength stay independent. Intentional actions have priority. Switch off to compare the original pose. Settings save independently and in named sandbox builds.",
+      toggle: ["enabled", "Velocity-driven aerodynamic posing"],
+      get: () => this.airborne,
+      apply: (values) => {
+        this.airborne = sanitizeAirborneSettings(values);
+        animator.aerodynamics.configure(this.airborne);
+      },
+      defaults: AIRBORNE_DEFAULTS,
+      save: saveAirborneSettings,
+    });
     this.addSection({
       id: "animation-polish",
       title: "Animation Presentation",

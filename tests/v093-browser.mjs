@@ -53,7 +53,7 @@ export async function checkProgressionRefinement(p, native) {
   await character(p);
   assert.equal(await p.locator(".progression-stat").count(), 0);
   const rows = await p.locator('[id^="progression-stat-"]').allTextContents();
-  assert.equal(rows.length, 19);
+  assert.equal(rows.length, 20);
   assert.ok(rows.every((t) => t.includes("Attribute 1 /")));
   assert.ok(
     rows.every((t) => !t.includes("×")),

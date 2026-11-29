@@ -32,6 +32,7 @@ export class SandboxSettingsAdapter {
         effects: g.speedEffects.config,
         freeflow: g.freeflow.config,
         animation: g.combatPolishPanel.animation,
+        airborne: g.combatPolishPanel.airborne,
         extras,
       },
     });
@@ -68,6 +69,7 @@ export class SandboxSettingsAdapter {
       ["effects", "speed-effects"],
       ["freeflow", "freeflow-combat"],
       ["animation", "animation-polish"],
+      ["airborne", "airborne-animation"],
     ])
       if (has(key)) g.combatPolishPanel.sections.get(id).commit(v[key]);
     if (has("extras"))
@@ -101,7 +103,7 @@ export class SandboxSettingsAdapter {
         enemies: ["enemy", "profiles"],
         camera: ["camera"],
         modes: ["tag"],
-        visuals: ["effects", "animation"],
+        visuals: ["effects", "animation", "airborne"],
       }[category] ?? [];
     for (const key of parts) {
       v[key] = defaults[key];

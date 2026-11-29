@@ -1,4 +1,9 @@
 import {
+  AIRBORNE_DEFAULTS,
+  AIRBORNE_PARAMETERS,
+  AIRBORNE_SETTINGS_KEY,
+} from "./AirborneAnimationSettings.js";
+import {
   SANDBOX_PARAMETERS,
   NORMAL_PHYSICS,
   SANDBOX_STORAGE_KEY,
@@ -167,6 +172,23 @@ family(
   FREEFLOW_DEFAULTS,
   "combat",
   FREEFLOW_SETTINGS_KEY,
+);
+family(
+  "airborne-animation",
+  "airborne",
+  AIRBORNE_PARAMETERS,
+  AIRBORNE_DEFAULTS,
+  "visuals",
+  AIRBORNE_SETTINGS_KEY,
+);
+toggle(
+  "airborne-animation-enabled",
+  "airborne",
+  "enabled",
+  "Velocity-driven aerodynamic posing",
+  true,
+  "visuals",
+  AIRBORNE_SETTINGS_KEY,
 );
 family(
   "animation-polish",

@@ -1,3 +1,5 @@
+import { checkActiveBraking } from "./v094-braking-browser.mjs";
+import { checkAirbornePosing } from "./v094-airborne-browser.mjs";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -46,7 +48,14 @@ const configuredBase = process.env.GITHUB_REPOSITORY
 const base = process.env.PAGES_TEST_BASE || configuredBase;
 const suite = process.env.PAGES_TEST_SUITE || "all";
 assert.ok(
-  ["all", "movement", "encounter", "polish", "progression"].includes(suite),
+  [
+    "all",
+    "movement",
+    "encounter",
+    "polish",
+    "progression",
+    "mobility",
+  ].includes(suite),
   "Unknown Pages test suite",
 );
 assert.match(
@@ -133,7 +142,7 @@ try {
       await run.page.evaluate(() => typeof window.__KINETIC__),
       "undefined",
     );
-    if (suite !== "polish" && suite !== "progression") {
+    if (suite === "all" || suite === "encounter") {
       await checkActiveBattle(run.page, run.native);
       await checkPunchAim(run.page, run.native);
       await checkEnemySettings(run.page, run.native);
@@ -148,6 +157,10 @@ try {
       await checkReactions(run.page, run.native);
       await checkStandingCombat(run.page, run.native);
       await checkDeveloperMenu(run.page, run.native);
+    }
+    if (suite === "all" || suite === "mobility") {
+      await checkActiveBraking(run.page, run.native);
+      await checkAirbornePosing(run.page, run.native);
     }
     if (suite === "all" || suite === "progression") {
       // Character saves are an independent persistence domain. A fresh browser

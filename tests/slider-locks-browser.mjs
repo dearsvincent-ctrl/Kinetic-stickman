@@ -23,7 +23,7 @@ const allLocked = (page) =>
 /** Uses raw CDP for scrolling, where the browser correctly sends pointercancel
  * after claiming a pan. The general gameplay helper deliberately awaits a
  * pointermove acknowledgement, which would be wrong for that native pan. */
-async function swipe(page, cdp, id, dx, dy) {
+export async function swipe(page, cdp, id, dx, dy) {
   const input = page.locator(`#${id}`);
   await input.evaluate((node) =>
     node.scrollIntoView({ block: "center", inline: "nearest" }),

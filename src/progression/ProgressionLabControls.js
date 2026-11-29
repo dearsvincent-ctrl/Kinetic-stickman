@@ -15,6 +15,8 @@ export const LAB_CONTROLS = Object.freeze(
     ...[
       ["acceleration", "Base ground acceleration (m/s²)", 0.1, 1000, 0.01],
       ["braking", "Base ground braking (m/s²)", 0.1, 1000, 0.01],
+      ["activeBraking", "Base active braking (m/s²)", 0.1, 10000, 0.1],
+      ["activeBrakingGrowth", "Active braking growth exponent", 0.1, 3, 0.05],
       ["accelerationGrowth", "Acceleration growth exponent", 0.1, 3, 0.05],
       ["brakingGrowth", "Braking growth exponent", 0.1, 3, 0.05],
       [

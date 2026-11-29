@@ -21,6 +21,7 @@ const defaultRects = {
   punch: { left: 708, top: 184, width: 64, height: 64 },
   kick: { left: 708, top: 256, width: 64, height: 64 },
   block: { left: 630, top: 256, width: 64, height: 64 },
+  brake: { left: 552, top: 184, width: 64, height: 64 },
   jump: { left: 552, top: 256, width: 64, height: 64 },
 };
 const uiRects = [
@@ -89,6 +90,7 @@ test("retired Sprint migrates without moving or resetting any remaining saved co
     "jump",
     "punch",
     "kick",
+    "brake",
   ]);
 });
 
@@ -306,7 +308,7 @@ test("saved anchors adapt to small portrait and landscape sizes without overlaps
       move: { width: 112, height: 112 },
       sprint: { width: 96, height: 96 },
       ...Object.fromEntries(
-        ["punch", "kick", "block", "jump"].map((id) => [
+        ["punch", "kick", "block", "jump", "brake"].map((id) => [
           id,
           { width: portrait ? 90 : 64, height: portrait ? 48 : 64 },
         ]),

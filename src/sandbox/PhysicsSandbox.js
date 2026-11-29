@@ -26,6 +26,14 @@ export const SANDBOX_PARAMETERS = Object.freeze([
   ...PHYSICS_PARAMETERS,
   ...COMBAT_STRENGTH_PARAMETERS,
   ...ABILITY_PARAMETERS,
+  Object.freeze({
+    id: "brakingStrength",
+    label: "Active braking strength",
+    min: 0.1,
+    max: 100,
+    log: true,
+    group: "movement",
+  }),
 ]);
 export const NORMAL_PHYSICS = Object.freeze(
   Object.fromEntries(SANDBOX_PARAMETERS.map(({ id }) => [id, 1])),
@@ -108,6 +116,7 @@ export function sandboxMovementConfig(values) {
   return resolveMovementConfig({
     movementConfig: {
       abilities: v,
+      brakingStrength: v.brakingStrength,
       locomotion: Object.fromEntries(
         Object.entries(d.locomotion).map(([key, n]) => [key, n * v.movement]),
       ),

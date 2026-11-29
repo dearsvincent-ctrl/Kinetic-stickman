@@ -3,6 +3,8 @@
 export const GROUND_DEFAULTS = Object.freeze({
   acceleration: 2,
   braking: 2.6,
+  activeBraking: 12,
+  activeBrakingGrowth: 1.3,
   accelerationGrowth: 1.5,
   brakingGrowth: 1.5,
   directionResponse: 2.5,
@@ -31,8 +33,35 @@ export function advanceGround(actor, dt) {
   const c = actor.config.ground,
     a = actor.config.abilities,
     desired = actor.desired,
-    target = Math.hypot(desired.x, desired.z),
-    hasIntent = target > 1e-8;
+    intentSpeed = Math.hypot(desired.x, desired.z),
+    hasIntent = intentSpeed > 1e-8,
+    braking = Boolean(actor.brakingRequested && actor.jump.canActOnGround),
+    target = braking ? 0 : intentSpeed;
+  const brake = actor.braking;
+  if (brake) {
+    brake.engaged = braking;
+    brake.active = braking && actor.velocity.length() > 0.01;
+    if (braking && !brake.wasEngaged) {
+      brake.sequence++;
+      brake.elapsed = 0;
+      brake.distance = 0;
+      brake.stoppingTime = null;
+      brake.stoppingDistance = null;
+      brake.initialSpeed = actor.velocity.length();
+    }
+    if (braking) {
+      brake.elapsed += dt;
+      if (actor.velocity.lengthSq() > 1e-8)
+        brake.direction.copy(actor.velocity).normalize();
+    }
+    brake.deceleration = braking
+      ? c.activeBraking *
+        Math.min(
+          100000,
+          (actor.config.brakingStrength ?? 1) ** c.activeBrakingGrowth,
+        )
+      : 0;
+  }
   const tele = actor.groundTelemetry;
   const targetAngle = hasIntent
     ? Math.atan2(desired.z, desired.x)
@@ -84,7 +113,14 @@ export function advanceGround(actor, dt) {
       precision = 1 + c.precisionBoost / (1 + (q / c.precisionSpeed) ** 4),
       rate =
         (target > s ? c.acceleration * accelFactor : c.braking * brakeFactor) *
-        precision;
+          precision +
+        (braking
+          ? c.activeBraking *
+            Math.min(
+              100000,
+              (actor.config.brakingStrength ?? 1) ** c.activeBrakingGrowth,
+            )
+          : 0);
     s =
       target > s
         ? Math.min(target, s + rate * h)

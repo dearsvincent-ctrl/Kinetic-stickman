@@ -4,8 +4,10 @@ export const CONTROL_IDS = Object.freeze([
   "jump",
   "punch",
   "kick",
+  "brake",
 ]);
 export const NEW_CONTROL_DEFAULTS = Object.freeze({
+  brake: Object.freeze({ x: 0.64, y: 0.54 }),
   punch: Object.freeze({ x: 0.89, y: 0.54 }),
   kick: Object.freeze({ x: 0.89, y: 0.75 }),
 });
@@ -97,7 +99,8 @@ export function loadLayout(storage) {
       (Object.hasOwn(source.positions, "sprint") ||
         Object.hasOwn(source.positions, "dash") ||
         !Object.hasOwn(source.positions, "punch") ||
-        !Object.hasOwn(source.positions, "kick"))
+        !Object.hasOwn(source.positions, "kick") ||
+        !Object.hasOwn(source.positions, "brake"))
     ) {
       try {
         target.setItem(STORAGE_KEY, JSON.stringify(layout));

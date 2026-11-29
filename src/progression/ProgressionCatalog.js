@@ -58,6 +58,15 @@ export const STATISTICS = Object.freeze([
     "Gaining and losing ground speed; directional redirection is governed by Agility.",
   ),
   stat(
+    "brakingStrength",
+    "Braking strength",
+    "movement",
+    1,
+    "×",
+    4,
+    "Intentional ground stopping power while BRAKE is held. Independent of passive coasting, acceleration and agility.",
+  ),
+  stat(
     "jumpStrength",
     "Jump strength",
     "parkour",
