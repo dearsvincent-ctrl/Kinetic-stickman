@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [movement, encounter, polish]
+        suite: [movement, encounter, polish, progression]
     env:
       # GITHUB_REPOSITORY is supplied by Actions (owner/repository).
       GITHUB_PAGES: "true"

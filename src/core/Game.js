@@ -1,4 +1,5 @@
 import { DeveloperMenu } from "../ui/DeveloperMenu.js";
+import { freshCharacterState } from "../progression/CharacterProgression.js";
 import { CharacterProgression } from "../progression/CharacterProgression.js";
 import { ECONOMY } from "../progression/ProgressionCatalog.js";
 import {
@@ -62,6 +63,7 @@ import { PhysicsSandboxPanel } from "../ui/PhysicsSandboxPanel.js";
 import {
   movementSubsteps,
   SANDBOX_PARAMETERS,
+  NORMAL_PHYSICS,
 } from "../sandbox/PhysicsSandbox.js";
 import { ControlLayoutEditor } from "../ui/ControlLayoutEditor.js";
 
@@ -210,6 +212,11 @@ export class Game {
     // physics/AI/aim/layout saves or modify the player's movement parameters.
     this.cameraPreferences = new CameraPreferences(cameraStorage);
     this.progressionLab = new ProgressionLab(cameraStorage);
+    this.confirmTemporaryReplacement = (message) => window.confirm(message);
+    this.mainProgressionTest = false;
+    this.progressionSandboxOverlay = false;
+    this.progressionPreviewKind = "main";
+    this.progressionPreviewSavedRevision = 0;
     this.progression = new CharacterProgression({
       storage: cameraStorage,
       rules: this.progressionLab.active,
@@ -390,8 +397,13 @@ export class Game {
       this,
       progressionEffects(this.activeCharacter, {
         sandbox: this.sandboxEnabled,
-        preview: Boolean(this.progressionPreview),
-        physics: values,
+        preview: Boolean(this.progressionPreview) || this.mainProgressionTest,
+        physics:
+          this.sandboxEnabled &&
+          ((!this.progressionPreview && !this.mainProgressionTest) ||
+            this.progressionSandboxOverlay)
+            ? values
+            : NORMAL_PHYSICS,
       }),
     );
     // Progression can exceed normal speed without developer mode. Keep existing
@@ -408,23 +420,94 @@ export class Game {
     );
   }
 
+  get temporaryDirty() {
+    return (
+      !!this.progressionPreview &&
+      this.progressionPreview.revision >
+        (this.progressionPreviewSavedRevision ?? 0)
+    );
+  }
+  get characterIdentity() {
+    if (!this.progressionPreview)
+      return this.sandboxEnabled && !this.mainProgressionTest
+        ? "MAIN · unrestricted sandbox overrides"
+        : this.mainProgressionTest
+          ? "MAIN CHARACTER · progression test"
+          : "MAIN CHARACTER";
+    return (
+      (this.progressionPreviewKind === "clone"
+        ? "CLONED TEMPORARY"
+        : this.progressionPreviewKind === "saved"
+          ? "SAVED EXPERIMENTAL BUILD"
+          : "FRESH TEMPORARY") +
+      (this.progressionPreviewName ? " · " + this.progressionPreviewName : "") +
+      (this.progressionSandboxOverlay ? " · sandbox overlay" : "") +
+      (this.temporaryDirty ? " · unsaved" : "")
+    );
+  }
   setProgressionPreview(
     enabled,
-    { rules = this.progressionLab?.draft, state } = {},
+    { rules, state, kind, name, force = false } = {},
   ) {
+    if (
+      this.temporaryDirty &&
+      !force &&
+      this.confirmTemporaryReplacement &&
+      !this.confirmTemporaryReplacement(
+        "Discard unsaved temporary character changes before switching? The main character is protected.",
+      )
+    )
+      return false;
+    const selectedKind =
+      kind ?? (state && typeof state === "object" ? "saved" : "fresh");
+    const selectedRules =
+      rules ??
+      (selectedKind === "clone"
+        ? this.progression.rules
+        : (this.progressionLab?.draft ?? this.progression.rules));
+    const data =
+      selectedKind === "clone"
+        ? this.progression.snapshot()
+        : state == null
+          ? freshCharacterState(selectedRules.economy)
+          : state;
     this.progressionPreview = enabled
       ? new CharacterProgression({
-          state: state === undefined ? this.progression.snapshot() : state,
+          state: data,
           temporary: true,
-          rules: rules ?? this.progression.rules,
+          rules: selectedRules,
         })
       : null;
+    this.progressionPreviewKind = enabled ? selectedKind : "main";
+    this.progressionPreviewName = enabled ? (name ?? "") : "";
+    this.progressionPreviewSavedRevision = 0;
+    this.progressionSandboxOverlay = false;
     this.progressionPreview?.subscribe((character, { mechanics }) => {
       if (mechanics) this.applyCharacterProgression();
       this.progressionPanel.render();
     });
     this.applyCharacterProgression();
     this.progressionPanel.render();
+    return true;
+  }
+  markPreviewSaved(name) {
+    if (
+      this.progressionPreview &&
+      this.progressionLab?.persistence === "local"
+    ) {
+      this.progressionPreviewSavedRevision = this.progressionPreview.revision;
+      this.progressionPreviewName = name;
+      this.progressionPanel.render();
+    }
+  }
+  setMainProgressionTest(enabled) {
+    if (this.progressionPreview && !this.setProgressionPreview(false))
+      return false;
+    this.mainProgressionTest = enabled;
+    this.progressionSandboxOverlay = false;
+    this.applyCharacterProgression();
+    this.progressionPanel.render();
+    return true;
   }
 
   clearMotion() {
@@ -619,6 +702,8 @@ export class Game {
   refreshPolishTelemetry() {
     const out = this.polishTelemetry;
     if (!out) return;
+    if (this.physicsSandbox?.enabled)
+      out.ground = this.controller.groundTelemetry;
     const fx = this.speedEffects;
     Object.assign(out.effects, {
       dustEmissions: fx.dustEmissions,
@@ -801,6 +886,10 @@ export class Game {
       this.polishTelemetry,
     );
     if (!this.contextLost) this.renderer.render(this.scene, this.camera);
+    this.progressionBalancingPanel?.updateGroundDiagnostics(
+      dt,
+      this.controller,
+    );
     this.hud.update(
       Math.max(0.001, elapsed),
       this.controller.speed,

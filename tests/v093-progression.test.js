@@ -187,16 +187,19 @@ test("v093 v092 saves migrate purchase ranks without resetting any owned progres
     };
   storage.setItem(PROGRESSION_KEY, JSON.stringify(legacy));
   const c = new CharacterProgression({ storage });
-  assert.equal(c.state.version, 2);
+  assert.equal(c.state.version, 3);
   assert.equal(c.attribute("maximumVelocity"), 5);
   assert.equal(c.state.level, 8);
   assert.equal(c.state.experience, 152);
   assert.equal(c.state.points, 9);
   assert.ok(c.state.unlocked.includes("aerialReserve"));
   assert.deepEqual(c.state.selected, ["aerialReserve"]);
-  assert.equal(storage.getItem(PROGRESSION_KEY), JSON.stringify(legacy));
+  assert.equal(
+    storage.getItem("kinetic.character-progression.pre-v0931"),
+    JSON.stringify(legacy),
+  );
   c.purchase("agility");
-  assert.equal(JSON.parse(storage.getItem(PROGRESSION_KEY)).version, 2);
+  assert.equal(JSON.parse(storage.getItem(PROGRESSION_KEY)).version, 3);
 });
 test("v093 lowering test caps preserves purchases, XP and level across saving and restoring rules", () => {
   const r = sanitizeRules();
@@ -443,7 +446,7 @@ test("v093 fresh developer characters and templates do not inherit the legitimat
   Game.prototype.setProgressionPreview.call(game, true, { state: null });
   assert.equal(game.progressionPreview.attribute("jumpStrength"), 1);
   assert.ok(!game.progressionPreview.state.unlocked.includes("aerialReserve"));
-  Game.prototype.setProgressionPreview.call(game, true);
+  Game.prototype.setProgressionPreview.call(game, true, { kind: "clone" });
   assert.equal(game.progressionPreview.attribute("jumpStrength"), 4);
   assert.ok(game.progressionPreview.state.unlocked.includes("aerialReserve"));
 });

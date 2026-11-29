@@ -1,0 +1,152 @@
+{
+  "version": "0.9.3.1",
+  "units": "seconds",
+  "hz": 120,
+  "target": "99% speed, <0.01 m/s stop, within 5° heading",
+  "rows": [
+    {
+      "speedMultiplier": 1,
+      "abilities": "base abilities",
+      "timeTo99": 2.55,
+      "stopSeconds": 1.408,
+      "turn90": 0.517,
+      "turn180": 1.067
+    },
+    {
+      "speedMultiplier": 1,
+      "abilities": "high agility / base acceleration",
+      "timeTo99": 2.55,
+      "stopSeconds": 1.408,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 1,
+      "abilities": "high acceleration & agility",
+      "timeTo99": 0.008,
+      "stopSeconds": 0.008,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 3,
+      "abilities": "base abilities",
+      "timeTo99": 7.725,
+      "stopSeconds": 5.367,
+      "turn90": 0.808,
+      "turn180": 1.658
+    },
+    {
+      "speedMultiplier": 3,
+      "abilities": "high agility / base acceleration",
+      "timeTo99": 7.725,
+      "stopSeconds": 5.367,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 3,
+      "abilities": "high acceleration & agility",
+      "timeTo99": 0.008,
+      "stopSeconds": 0.008,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 5,
+      "abilities": "base abilities",
+      "timeTo99": 12.875,
+      "stopSeconds": 9.325,
+      "turn90": 0.958,
+      "turn180": 1.975
+    },
+    {
+      "speedMultiplier": 5,
+      "abilities": "high agility / base acceleration",
+      "timeTo99": 12.875,
+      "stopSeconds": 9.325,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 5,
+      "abilities": "high acceleration & agility",
+      "timeTo99": 0.017,
+      "stopSeconds": 0.017,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 20,
+      "abilities": "base abilities",
+      "timeTo99": 51.483,
+      "stopSeconds": 39.025,
+      "turn90": 1.675,
+      "turn180": 3.442
+    },
+    {
+      "speedMultiplier": 20,
+      "abilities": "high agility / base acceleration",
+      "timeTo99": 51.483,
+      "stopSeconds": 39.025,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 20,
+      "abilities": "high acceleration & agility",
+      "timeTo99": 0.058,
+      "stopSeconds": 0.042,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 50,
+      "abilities": "base abilities",
+      "timeTo99": 128.7,
+      "stopSeconds": 98.417,
+      "turn90": 2.55,
+      "turn180": 5.25
+    },
+    {
+      "speedMultiplier": 50,
+      "abilities": "high agility / base acceleration",
+      "timeTo99": 128.7,
+      "stopSeconds": 98.417,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 50,
+      "abilities": "high acceleration & agility",
+      "timeTo99": 0.133,
+      "stopSeconds": 0.1,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 100,
+      "abilities": "base abilities",
+      "timeTo99": 257.4,
+      "stopSeconds": 197.417,
+      "turn90": 3.558,
+      "turn180": 7.325
+    },
+    {
+      "speedMultiplier": 100,
+      "abilities": "high agility / base acceleration",
+      "timeTo99": 257.4,
+      "stopSeconds": 197.417,
+      "turn90": 0.017,
+      "turn180": 0.033
+    },
+    {
+      "speedMultiplier": 100,
+      "abilities": "high acceleration & agility",
+      "timeTo99": 0.258,
+      "stopSeconds": 0.2,
+      "turn90": 0.017,
+      "turn180": 0.033
+    }
+  ]
+}

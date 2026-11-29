@@ -66,10 +66,10 @@ test("v092 fresh character preserves all existing abilities and exact default mo
       (id) => c.ability(id).purchased,
     ),
   );
-  assert.deepEqual(
-    progressionEffects(c).movement,
-    sandboxMovementConfig(NORMAL_PHYSICS),
-  );
+  assert.deepEqual(progressionEffects(c).movement, {
+    ...sandboxMovementConfig(NORMAL_PHYSICS),
+    ground: progressionEffects(c).movement.ground,
+  });
   assert.equal(progressionEffects(c).movement.jump.maxJumps, 2);
   for (const v of Object.values(c.values)) assert.equal(v, 1);
 });
@@ -84,7 +84,7 @@ test("v092 progression persists independently of legacy physics, layouts and nam
   assert.equal(loaded.state.points, 2);
   assert.equal(s.getItem("kinetic.physics-sandbox.v1"), "untouched");
   assert.equal(s.getItem("kinetic.sandbox-configurations.v1"), "builds");
-  assert.equal(JSON.parse(s.getItem(PROGRESSION_KEY)).version, 2);
+  assert.equal(JSON.parse(s.getItem(PROGRESSION_KEY)).version, 3);
 });
 test("v092 experience carries over levels and awards configured points", () => {
   const c = new CharacterProgression();
@@ -243,7 +243,10 @@ test("v092 sandbox ignores ordinary upgrades and preview composes without modify
     },
     before = { ...physics };
   const sandbox = progressionEffects(c, { sandbox: true, physics });
-  assert.deepEqual(sandbox.movement, sandboxMovementConfig(physics));
+  assert.deepEqual(sandbox.movement, {
+    ...sandboxMovementConfig(physics),
+    ground: sandbox.movement.ground,
+  });
   assert.equal(sandbox.strength.attackPower, 1);
   const preview = progressionEffects(c, {
     sandbox: true,
@@ -270,7 +273,7 @@ test("v092 ground speed, ordinary pace, jump and air abilities scale independent
   assert.deepEqual(fast.movement.jump, normal.movement.jump);
   assert.deepEqual(fast.movement.abilities, normal.movement.abilities);
   assert.ok(
-    run.movement.locomotion.runSpeed > normal.movement.locomotion.runSpeed,
+    run.movement.locomotion.runSpeed === normal.movement.locomotion.runSpeed,
   );
   assert.equal(
     run.movement.locomotion.sprintSpeed,

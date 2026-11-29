@@ -376,19 +376,21 @@ for (const p of LAB_CONTROLS)
     min: p.min,
     max: p.max,
     step: p.step,
-    default: p.key.startsWith("economy-")
-      ? REFERENCE_RULES.economy[p.key.slice(8)]
-      : p.key.startsWith("ability-")
-        ? p.key === "ability-cost"
-          ? 3
-          : p.key === "ability-level"
-            ? 2
-            : 1
-        : p.key === "build-budget"
-          ? 100
-          : p.key === "build-value"
-            ? 1
-            : REFERENCE_RULES.stats.maximumVelocity[p.key],
+    default: p.key.startsWith("ground-")
+      ? REFERENCE_RULES.ground[p.key.slice(7)]
+      : p.key.startsWith("economy-")
+        ? REFERENCE_RULES.economy[p.key.slice(8)]
+        : p.key.startsWith("ability-")
+          ? p.key === "ability-cost"
+            ? 3
+            : p.key === "ability-level"
+              ? 2
+              : 1
+          : p.key === "build-budget"
+            ? 100
+            : p.key === "build-value"
+              ? 1
+              : REFERENCE_RULES.stats.maximumVelocity[p.key],
     log: !!p.log,
     persistence: "kinetic.progression-lab.v1",
   });

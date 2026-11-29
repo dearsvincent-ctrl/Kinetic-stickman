@@ -1956,3 +1956,6 @@ h1 {
 #progression-balancing .physics-row > select { grid-column:1 / -1; }
 /* These selectors survive original-widget movement into Search/Favourites. */
 #physics-panel select[id^="progression-lab-"] { grid-column:1 / -1; width:100%; min-height:44px; margin:4px 0; color:inherit; background:#22322d; border:1px solid #52635d; border-radius:5px; padding:7px; }
+.character-number { display:block; margin:8px 0; font-size:13px; }
+.character-number input,#character-management select,#character-management input[type=text],#character-build-name { display:block; width:100%; min-height:44px; padding:8px; margin:5px 0; color:inherit; background:#21332c; border:1px solid #52635d; border-radius:5px; font:inherit; user-select:text; touch-action:pan-y; }
+#character-management-status { font-size:12px; line-height:1.4; }

@@ -1,3 +1,4 @@
+import { migrateAccounting, CURRENCY_LIMIT } from "./ProgressionAccounting.js";
 import {
   PROGRESSION_KEY,
   ECONOMY,
@@ -18,34 +19,44 @@ const integer = (v, min, max, fallback = min) =>
     ? Math.max(min, Math.min(max, Math.floor(v)))
     : fallback;
 const fresh = (economy = ECONOMY) => ({
-  version: 2,
+  version: 3,
   level: 1,
   experience: 0,
   points: economy.startingPoints,
   upgrades: {},
   unlocked: ABILITIES.filter((a) => a.baseline).map((a) => a.id),
   selected: [],
+  spending: { attributes: {}, abilities: {}, estimated: [] },
+  migrations: [],
 });
-export function normalizeProgression(raw, economy = ECONOMY) {
+export function freshCharacterState(economy = ECONOMY) {
+  const state = fresh({ ...ECONOMY, ...economy });
+  for (const d of STATISTICS) {
+    state.upgrades[d.id] = 0;
+    state.spending.attributes[d.id] = 0;
+  }
+  return state;
+}
+export function normalizeProgression(
+  raw,
+  economy = ECONOMY,
+  rules = REFERENCE_RULES,
+) {
   if (raw == null) return fresh(economy);
+  rules = sanitizeRules(rules);
   // Version 0 uses the same stable IDs with legacy field names.
-  if (raw.version !== 0 && raw.version !== 1 && raw.version !== 2)
+  if (![0, 1, 2, 3].includes(raw.version))
     throw new Error("Unsupported character save version");
   const s = fresh(economy);
-  s.level = integer(
-    raw.level,
-    1,
-    raw.version === 2 ? 100 : ECONOMY.maxLevel,
-    1,
-  );
-  s.points = integer(raw.points ?? raw.upgradePoints, 0, 1000000, 0);
+  s.level = integer(raw.level, 1, raw.version >= 2 ? 100 : ECONOMY.maxLevel, 1);
+  s.points = integer(raw.points ?? raw.upgradePoints, 0, CURRENCY_LIMIT, 0);
   s.experience = integer(raw.experience ?? raw.xp, 0, 1000000000);
   const levels = raw.upgrades ?? raw.statistics ?? {};
   for (const d of STATISTICS)
     s.upgrades[d.id] = integer(
       levels[d.id],
       0,
-      raw.version === 2 ? 99 : d.maxLevel,
+      raw.version >= 2 ? 99 : d.maxLevel,
     );
   s.unlocked = [
     ...new Set([
@@ -60,6 +71,7 @@ export function normalizeProgression(raw, economy = ECONOMY) {
       s.unlocked.includes(id) &&
       ABILITIES.some((a) => a.id === id && !a.baseline),
   );
+  migrateAccounting(raw, s, rules);
   return s;
 }
 export class CharacterProgression {
@@ -91,7 +103,7 @@ export class CharacterProgression {
         this.persistence = "session";
       }
     try {
-      this.state = normalizeProgression(saved, this.economy);
+      this.state = normalizeProgression(saved, this.economy, rules);
       if (saved == null)
         for (const d of STATISTICS)
           this.state.upgrades[d.id] =
@@ -101,7 +113,24 @@ export class CharacterProgression {
       this.loadError = error.message + "; original save preserved.";
       this.persistence = "session";
     }
+    if (saved == null)
+      this.state.spending.attributes = Object.fromEntries(
+        STATISTICS.map((d) => [d.id, 0]),
+      );
     this.values = this.resolve();
+    if (saved && saved.version < 3 && !this.temporary && !this.loadError) {
+      try {
+        if (
+          this.storage &&
+          !this.storage.getItem("kinetic.character-progression.pre-v0931")
+        )
+          this.storage.setItem(
+            "kinetic.character-progression.pre-v0931",
+            JSON.stringify(saved),
+          );
+      } catch {}
+      this.save();
+    }
   }
   resolve() {
     return Object.freeze(
@@ -193,6 +222,8 @@ export class CharacterProgression {
       return { ok: false, reason: p?.reason ?? "Unknown statistic" };
     this.state.points -= p.cost;
     this.state.upgrades[id] = p.rank + 1;
+    this.state.spending.attributes[id] =
+      (this.state.spending.attributes[id] ?? 0) + p.cost;
     this.changed();
     return { ok: true };
   }
@@ -225,6 +256,7 @@ export class CharacterProgression {
       return { ok: false, reason: a?.reason ?? "Already available" };
     this.state.points -= a.cost;
     this.state.unlocked.push(id);
+    this.state.spending.abilities[id] = a.cost;
     this.state.selected.push(id);
     this.changed();
     return { ok: true };
@@ -262,7 +294,7 @@ export class CharacterProgression {
   awardPoints(amount) {
     if (!Number.isFinite(amount) || amount <= 0) return false;
     this.state.points = Math.min(
-      1000000,
+      CURRENCY_LIMIT,
       this.state.points + Math.floor(amount),
     );
     this.changed(false);
@@ -309,7 +341,105 @@ export class CharacterProgression {
         reason: `Build costs ${spent} points; budget is ${budget}`,
       };
     this.state.upgrades = upgrades;
+    this.state.spending.attributes = Object.fromEntries(
+      STATISTICS.map((d) => [
+        d.id,
+        investmentCost(this.rules, { [d.id]: upgrades[d.id] }),
+      ]),
+    );
+    this.state.spending.abilities = Object.fromEntries(
+      this.state.unlocked
+        .filter((id) => !ABILITIES.find((a) => a.id === id)?.baseline)
+        .map((id) => [id, this.rules.abilities[id]?.cost ?? 0]),
+    );
+    this.state.spending.estimated = [];
     this.state.points = Math.floor(budget) - spent;
+    this.changed();
+    return { ok: true };
+  }
+  resetCharacter() {
+    if (!this.temporary)
+      try {
+        const raw = this.storage?.getItem(PROGRESSION_KEY);
+        if (raw)
+          this.storage.setItem("kinetic.character-progression.pre-reset", raw);
+      } catch {}
+    this.state = freshCharacterState(this.economy);
+    this.loadError = null;
+    this.changed();
+    return { ok: true };
+  }
+  redistributeAll() {
+    const estimated = this.state.spending.estimated.length > 0;
+    const refund = Object.values(this.state.spending.attributes).reduce(
+      (a, b) => a + b,
+      0,
+    );
+    this.state.points = Math.min(CURRENCY_LIMIT, this.state.points + refund);
+    this.state.upgrades = Object.fromEntries(STATISTICS.map((d) => [d.id, 0]));
+    this.state.spending.attributes = {};
+    let abilityRefund = 0,
+      changed = true;
+    while (changed) {
+      changed = false;
+      for (const id of [...this.state.unlocked]) {
+        const a = ABILITIES.find((a) => a.id === id);
+        if (a?.baseline) continue;
+        const rule = this.rules.abilities[id];
+        if (!rule?.enabled || this.requirements(rule)) {
+          abilityRefund += this.state.spending.abilities[id] ?? 0;
+          delete this.state.spending.abilities[id];
+          this.state.unlocked = this.state.unlocked.filter((x) => x !== id);
+          this.state.selected = this.state.selected.filter((x) => x !== id);
+          changed = true;
+        }
+      }
+    }
+    this.state.points = Math.min(
+      CURRENCY_LIMIT,
+      this.state.points + abilityRefund,
+    );
+    this.state.spending.estimated = this.state.spending.estimated.filter((id) =>
+      Object.hasOwn(this.state.spending.abilities, id),
+    );
+    this.changed();
+    return { ok: true, refund: refund + abilityRefund, estimated };
+  }
+  setTestLevel(level, experience = 0) {
+    if (
+      !this.temporary ||
+      !Number.isInteger(level) ||
+      level < 1 ||
+      level > 100 ||
+      !Number.isFinite(experience) ||
+      experience < 0
+    )
+      return {
+        ok: false,
+        reason: "Only valid temporary levels may be assigned",
+      };
+    this.state.level = level;
+    this.state.experience = Math.floor(Math.min(1e9, experience));
+    this.changed(false);
+    return { ok: true };
+  }
+  assignTestAttribute(id, value) {
+    if (
+      !this.temporary ||
+      !STAT_BY_ID.has(id) ||
+      !Number.isInteger(value) ||
+      value < 1 ||
+      value > this.rules.stats[id].maxAttribute
+    )
+      return {
+        ok: false,
+        reason: "Temporary attribute exceeds its configured range",
+      };
+    const cost = investmentCost(this.rules, { [id]: value - 1 }),
+      old = this.state.spending.attributes[id] ?? 0;
+    this.state.points = Math.max(0, this.state.points + old - cost);
+    this.state.spending.attributes[id] = cost;
+    this.state.upgrades[id] = value - 1;
     this.changed();
     return { ok: true };
   }

@@ -43,15 +43,10 @@ export function progressionEffects(
       ...source,
       analogue: undefined,
       abilities,
+      ground: { ...character.rules.ground },
       locomotion: {
-        walkSpeed: Math.min(
-          source.locomotion.walkSpeed * v.runningSpeed,
-          source.locomotion.sprintSpeed * v.maximumVelocity * 0.475,
-        ),
-        runSpeed: Math.min(
-          source.locomotion.runSpeed * v.runningSpeed,
-          source.locomotion.sprintSpeed * v.maximumVelocity * 0.95,
-        ),
+        walkSpeed: source.locomotion.walkSpeed * v.maximumVelocity,
+        runSpeed: source.locomotion.runSpeed * v.maximumVelocity,
         sprintSpeed: source.locomotion.sprintSpeed * v.maximumVelocity,
       },
       jump: {

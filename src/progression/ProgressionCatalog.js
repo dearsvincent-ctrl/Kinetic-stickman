@@ -40,15 +40,6 @@ const stat = (
   });
 export const STATISTICS = Object.freeze([
   stat(
-    "runningSpeed",
-    "Running speed",
-    "movement",
-    MOVEMENT_DEFAULTS.locomotion.runSpeed,
-    "m/s",
-    0.8,
-    "Walk and ordinary run pace; maximum sprint velocity is independent.",
-  ),
-  stat(
     "maximumVelocity",
     "Maximum movement velocity",
     "movement",
@@ -64,7 +55,7 @@ export const STATISTICS = Object.freeze([
     1,
     "×",
     2,
-    "How quickly ground velocity responds.",
+    "Gaining and losing ground speed; directional redirection is governed by Agility.",
   ),
   stat(
     "jumpStrength",

@@ -47,6 +47,15 @@ async function movement(page, n) {
     e.value = Math.log10(n);
     e.dispatchEvent(new Event("input", { bubbles: true }));
   }, n);
+  // Route fixture controls its own starts/stops and direction response; the
+  // separate v0931 browser check measures the new ordinary baseline.
+  await page.evaluate(() => {
+    for (const id of ["groundAcceleration", "agility"]) {
+      const e = document.querySelector("#physics-" + id);
+      e.value = Math.log10(20);
+      e.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
   await page.locator("#physics-close").click();
   await page.evaluate(() => document.activeElement?.blur());
 }

@@ -13,6 +13,27 @@ export const LAB_CONTROLS = Object.freeze(
     ["costGrowth", "Upgrade cost growth", 0, 100, 0.1],
     ["costPower", "Upgrade cost exponent", 1, 3, 0.1],
     ...[
+      ["acceleration", "Base ground acceleration (m/s²)", 0.1, 1000, 0.01],
+      ["braking", "Base ground braking (m/s²)", 0.1, 1000, 0.01],
+      ["accelerationGrowth", "Acceleration growth exponent", 0.1, 3, 0.05],
+      ["brakingGrowth", "Braking growth exponent", 0.1, 3, 0.05],
+      [
+        "directionResponse",
+        "Base directional responsiveness (rad/s)",
+        0.1,
+        100,
+        0.1,
+      ],
+      ["agilityGrowth", "Ground agility growth exponent", 0.1, 3, 0.05],
+      ["speedTurning", "Speed-dependent turning resistance", 0, 4, 0.05],
+    ].map(([id, label, min, max, step]) => [
+      "ground-" + id,
+      label,
+      min,
+      max,
+      step,
+    ]),
+    ...[
       ["maxLevel", "Maximum character level", 1, 100],
       ["startingPoints", "Starting upgrade points", 0, 10000],
       ["pointsPerLevel", "Points per character level", 0, 1000],

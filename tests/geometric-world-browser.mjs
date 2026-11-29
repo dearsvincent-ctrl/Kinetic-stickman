@@ -17,6 +17,13 @@ async function tune(p, n) {
     e.value = Math.log10(n);
     e.dispatchEvent(new Event("input", { bubbles: true }));
   }, n);
+  await p.evaluate(() => {
+    for (const id of ["groundAcceleration", "agility"]) {
+      const e = document.querySelector("#physics-" + id);
+      e.value = Math.log10(20);
+      e.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
   await p.locator("#physics-close").click();
   await p.evaluate(() => document.activeElement?.blur());
 }
@@ -66,7 +73,7 @@ export async function checkGeometricWorld(page, native) {
   );
   await page.goto(url.href, { waitUntil: "networkidle" });
   await advance(page, 450);
-  assert.equal(await page.locator(".version b").textContent(), "0.9.3");
+  assert.equal(await page.locator(".version b").textContent(), "0.9.3.1");
   let s = await stick(page, native);
   await s.move(0, 0);
   await travel(page, s, -130, 0);

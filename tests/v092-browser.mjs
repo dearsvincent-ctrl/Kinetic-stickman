@@ -55,7 +55,7 @@ export async function checkProgression(p, native) {
     waitUntil: "networkidle",
   });
   await advance(p, 200);
-  assert.equal(await p.locator(".version b").textContent(), "0.9.3");
+  assert.equal(await p.locator(".version b").textContent(), "0.9.3.1");
   await openCharacter(p);
   assert.match(
     await p.locator("#progression-overview").textContent(),
@@ -101,7 +101,7 @@ export async function checkProgression(p, native) {
   await controls.stop();
   await advance(p, 1800);
   await controls.move(1, 0);
-  await advance(p, 1100);
+  await advance(p, 4000);
   assert.ok(
     Number(await p.locator("#speed-value").textContent()) > 5.2,
     "Maximum-velocity upgrade changes physical ground speed",
@@ -225,6 +225,7 @@ export async function checkProgression(p, native) {
     /Level 2/,
   );
   await buy(p, "jumpStrength");
+  await buy(p, "jumpStrength");
   await buy(p, "airControl");
   await category(p, "abilities");
   await p.locator("#progression-unlock-aerialReserve").click();
@@ -266,6 +267,7 @@ export async function checkProgression(p, native) {
   );
   await s.stop();
   await dev(p);
+  p.once("dialog", (d) => d.accept());
   await p.locator("#progression-test-end").click();
   await p.locator("#physics-close").click();
   assert.deepEqual(await saved(p), initial);

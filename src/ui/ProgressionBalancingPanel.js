@@ -83,7 +83,8 @@ export class ProgressionBalancingPanel {
       (p) =>
         !p.key.startsWith("economy-") &&
         !p.key.startsWith("ability-") &&
-        !p.key.startsWith("build-"),
+        !p.key.startsWith("build-") &&
+        !p.key.startsWith("ground-"),
     ))
       this.range(p, (v) => this.editRule(p.key, v));
     this.formula = el("p");
@@ -92,6 +93,42 @@ export class ProgressionBalancingPanel {
     this.table = el("table");
     this.table.id = "progression-lab-preview";
     this.section.append(this.table);
+    const ground = el("details");
+    ground.id = "progression-ground-controls";
+    ground.append(
+      el(
+        "summary",
+        "Ground locomotion · provisional acceleration, braking & agility",
+      ),
+    );
+    this.section.append(ground);
+    for (const p of LAB_CONTROLS.filter((p) => p.key.startsWith("ground-")))
+      this.range(
+        p,
+        (v) => {
+          const r = copy(this.lab.draft);
+          r.ground[p.key.slice(7)] = v;
+          r.name = "Custom draft";
+          this.commit(r);
+        },
+        ground,
+      );
+    this.groundDiagnosticsEnabled = false;
+    this.diagnosticTime = 0;
+    ground.append(
+      button(
+        "progression-ground-diagnostics",
+        "Toggle ground diagnostics",
+        () => {
+          this.groundDiagnosticsEnabled = !this.groundDiagnosticsEnabled;
+          this.diagnosticOutput.hidden = !this.groundDiagnosticsEnabled;
+        },
+      ),
+    );
+    this.diagnosticOutput = el("p");
+    this.diagnosticOutput.id = "progression-ground-readout";
+    this.diagnosticOutput.hidden = true;
+    ground.append(this.diagnosticOutput);
     const economy = el("details");
     economy.id = "progression-lab-economy";
     economy.append(el("summary", "Economy & experience"));
@@ -367,7 +404,9 @@ export class ProgressionBalancingPanel {
     this.statSelect.value = this.attribute;
     this.type.value = v.type;
     for (const p of LAB_CONTROLS) {
-      if (p.key.startsWith("economy-"))
+      if (p.key.startsWith("ground-"))
+        this.set(p.key, r.ground[p.key.slice(7)]);
+      else if (p.key.startsWith("economy-"))
         this.set(p.key, r.economy[p.key.slice(8)]);
       else if (Object.hasOwn(v, p.key)) this.set(p.key, v[p.key]);
     }
@@ -433,7 +472,10 @@ export class ProgressionBalancingPanel {
     const refresh = (id) => {
       select.replaceChildren();
       for (const x of this.lab[kind]) {
-        const o = el("option", x.name);
+        const o = el(
+          "option",
+          x.name + (x.unavailable ? " (unsupported; preserved)" : ""),
+        );
         o.value = x.id;
         select.append(o);
       }
@@ -462,6 +504,7 @@ export class ProgressionBalancingPanel {
           if (kind === "builds" && !this.game.progressionPreview)
             throw Error("Begin an experimental character first");
           const item = this.lab.save(kind, name.value, value());
+          if (kind === "builds") this.game.markPreviewSaved?.(item.name);
           refresh(item.id);
           this.message("Saved " + item.name);
         }),
@@ -472,15 +515,24 @@ export class ProgressionBalancingPanel {
         action(() => {
           const item = this.lab[kind].find((x) => x.id === select.value);
           if (!item) throw Error("Select a saved slot");
+          if (item.unavailable)
+            throw Error(
+              "Unsupported saved slot is preserved and cannot be loaded by this version",
+            );
           if (kind === "configurations") {
             this.lab.edit(item.value);
             this.applyDraft();
           } else {
+            if (
+              this.game.setProgressionPreview(true, {
+                state: item.value.character,
+                rules: item.value.rules,
+                kind: "saved",
+                name: item.name,
+              }) === false
+            )
+              return;
             this.lab.edit(item.value.rules);
-            this.game.setProgressionPreview(true, {
-              state: item.value.character,
-              rules: item.value.rules,
-            });
             this.set("build-budget", item.value.budget);
           }
           this.refresh();
@@ -503,6 +555,7 @@ export class ProgressionBalancingPanel {
             value(),
             old.id,
           );
+          if (kind === "builds") this.game.markPreviewSaved?.(item.name);
           refresh(item.id);
           this.message("Overwritten " + item.name);
         }),
@@ -527,10 +580,14 @@ export class ProgressionBalancingPanel {
         "progression-lab-begin",
         "Begin fresh experimental character",
         () => {
-          this.game.setProgressionPreview(true, {
-            state: null,
-            rules: this.lab.draft,
-          });
+          if (
+            this.game.setProgressionPreview(true, {
+              state: null,
+              kind: "fresh",
+              rules: this.lab.draft,
+            }) === false
+          )
+            return;
           this.refresh();
           this.message(
             "Experimental character only; saved character is unchanged",
@@ -609,10 +666,14 @@ export class ProgressionBalancingPanel {
         () => {
           const budget = Number(this.inputs.get("build-budget").value),
             b = buildForBudget(this.lab.draft, this.identity.value, budget);
-          this.game.setProgressionPreview(true, {
-            state: null,
-            rules: this.lab.draft,
-          });
+          if (
+            this.game.setProgressionPreview(true, {
+              state: null,
+              kind: "fresh",
+              rules: this.lab.draft,
+            }) === false
+          )
+            return;
           assign(b.attributes);
         },
       ),
@@ -621,6 +682,14 @@ export class ProgressionBalancingPanel {
     this.buildStatus.id = "progression-build-status";
     section.append(this.buildStatus);
     this.library("builds", "Experimental character builds", section);
+  }
+  updateGroundDiagnostics(dt, controller) {
+    if (!this.groundDiagnosticsEnabled) return;
+    this.diagnosticTime += dt;
+    if (this.diagnosticTime < 0.1) return;
+    this.diagnosticTime = 0;
+    const t = controller.groundTelemetry;
+    this.diagnosticOutput.textContent = `Actual ${controller.velocity.length().toFixed(2)} / requested ${t.requestedSpeed.toFixed(2)} m/s · heading ${((t.currentHeading * 180) / Math.PI).toFixed(0)}° / ${((t.requestedHeading * 180) / Math.PI).toFixed(0)}° · acceleration ${t.timeToSpeed ?? "pending"} s · stop ${t.timeToStop ?? "pending"} s · turn ${t.timeToDirection ?? "pending"} s`;
   }
   updateBuildStatus() {
     if (!this.buildStatus) return;

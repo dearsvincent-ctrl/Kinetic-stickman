@@ -1,3 +1,4 @@
+import { normalizeProgression } from "./CharacterProgression.js";
 import {
   REFERENCE_RULES,
   sanitizeRules,
@@ -7,11 +8,23 @@ import { STATISTICS } from "./ProgressionCatalog.js";
 export const PROGRESSION_LAB_KEY = "kinetic.progression-lab.v1";
 const copy = (x) => JSON.parse(JSON.stringify(x));
 export const BUILD_IDENTITIES = Object.freeze({
+  "Straight-line specialist": { maximumVelocity: 1 },
+  "Manoeuvrable speedster": { maximumVelocity: 3, agility: 3 },
+  "Explosive runner": { maximumVelocity: 1, groundAcceleration: 4, agility: 1 },
+  "Agile martial artist": {
+    maximumVelocity: 1,
+    groundAcceleration: 1,
+    agility: 4,
+  },
+  "Superhuman speedster": {
+    maximumVelocity: 3,
+    groundAcceleration: 3,
+    agility: 3,
+  },
   Speedster: {
     maximumVelocity: 3,
     groundAcceleration: 2,
     agility: 1,
-    runningSpeed: 1,
   },
   Acrobat: {
     agility: 3,
@@ -65,11 +78,19 @@ export class ProgressionLab {
     let raw;
     try {
       raw = JSON.parse(storage?.getItem(PROGRESSION_LAB_KEY) ?? "null");
-      if (raw && raw.version !== 1)
+      if (raw && ![1, 2].includes(raw.version))
         throw Error("Unsupported progression-lab save");
     } catch (e) {
       this.error = e.message;
     }
+    if (
+      !this.error &&
+      raw &&
+      [raw.active, raw.draft].some(
+        (r) => r?.version !== undefined && r.version !== 1,
+      )
+    )
+      this.error = "Unsupported progression rules";
     if (this.error) this.persistence = "session";
     this.active = sanitizeRules(!this.error ? raw?.active : REFERENCE_RULES);
     this.draft = sanitizeRules(!this.error ? raw?.draft : REFERENCE_RULES);
@@ -87,13 +108,31 @@ export class ProgressionLab {
               typeof item.name !== "string" ||
               !item.name.trim() ||
               !item.value
-            )
+            ) {
+              this[kind].push({ ...copy(item), unavailable: true });
               continue;
+            }
+            if (
+              (kind === "builds" &&
+                (![0, 1, 2, 3].includes(item.value.character?.version) ||
+                  (item.value.rules?.version !== undefined &&
+                    item.value.rules.version !== 1))) ||
+              (kind === "configurations" &&
+                item.value.version !== undefined &&
+                item.value.version !== 1)
+            ) {
+              this[kind].push({ ...copy(item), unavailable: true });
+              continue;
+            }
             const value =
               kind === "configurations"
                 ? sanitizeRules(item.value)
                 : {
-                    character: item.value.character,
+                    character: normalizeProgression(
+                      item.value.character,
+                      sanitizeRules(item.value.rules).economy,
+                      item.value.rules,
+                    ),
                     rules: sanitizeRules(item.value.rules),
                     budget: Math.max(
                       0,
@@ -102,7 +141,7 @@ export class ProgressionLab {
                   };
             if (
               kind === "builds" &&
-              ![0, 1, 2].includes(value.character?.version)
+              ![0, 1, 2, 3].includes(value.character?.version)
             )
               continue;
             this[kind].push({
@@ -111,8 +150,29 @@ export class ProgressionLab {
               value,
             });
           } catch {
-            /* Skip an invalid independent slot. */
+            if (item && typeof item === "object")
+              this[kind].push({ ...copy(item), unavailable: true });
           }
+    if (
+      raw &&
+      !this.error &&
+      JSON.stringify({
+        version: 2,
+        active: this.active,
+        draft: this.draft,
+        configurations: this.configurations,
+        builds: this.builds,
+      }) !== JSON.stringify(raw)
+    ) {
+      try {
+        if (!storage.getItem("kinetic.progression-lab.pre-v0931"))
+          storage.setItem(
+            "kinetic.progression-lab.pre-v0931",
+            JSON.stringify(raw),
+          );
+      } catch {}
+      this.persist();
+    }
   }
   persist() {
     if (this.error) {
@@ -127,7 +187,7 @@ export class ProgressionLab {
       this.storage.setItem(
         PROGRESSION_LAB_KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           active: this.active,
           draft: this.draft,
           configurations: this.configurations,
@@ -175,6 +235,11 @@ export class ProgressionLab {
         `${kind}-${Date.now()}-${list.length}-${Math.random().toString(36).slice(2, 7)}`,
       name,
       value: copy(kind === "configurations" ? sanitizeRules(value) : value),
+      ...(kind === "builds" &&
+      (![0, 1, 2, 3].includes(value?.character?.version) ||
+        (value?.rules?.version !== undefined && value.rules.version !== 1))
+        ? { unavailable: true }
+        : {}),
     };
     if (existing) list[list.indexOf(existing)] = item;
     else list.push(item);

@@ -268,7 +268,7 @@ export async function checkGameplay(page, native) {
     touch(42, { x: 450, y: 200 }),
   ];
   await native("touchStart", fingers);
-  await advance(page, 450);
+  await advance(page, 2800);
   assert.ok((await speed(page)) > 4.8);
   fingers[2] = touch(42, { x: 475, y: 210 });
   await native("touchMove", fingers, [fingers[2]]);
@@ -288,7 +288,7 @@ export async function checkGameplay(page, native) {
     await fresh(page);
     await page.keyboard.down("Shift");
     await page.keyboard.down("a");
-    await advance(page, 350);
+    await advance(page, 2800);
     await page.keyboard.press("Space");
     await advance(page, 140);
     await page.keyboard.down(key);
@@ -455,7 +455,12 @@ export async function checkSandbox(page, native) {
   assert.equal(await sequence(page), 0);
   await native("touchCancel", [], fingers);
   // Start before contact at extreme speed: steering remains independent.
-  await tune(page, { ...NORMAL_PHYSICS, movement: 20 });
+  await tune(page, {
+    ...NORMAL_PHYSICS,
+    movement: 20,
+    groundAcceleration: 100,
+    agility: 100,
+  });
   await click(page, "#physics-close");
   await page.keyboard.down("f");
   await page.keyboard.down("Shift");

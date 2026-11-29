@@ -15,7 +15,7 @@ const point = async (p, s) => {
 const touch = (id, p) => ({ id, ...p, radiusX: 7, radiusY: 7, force: 1 });
 export async function checkWaveCombat(page, native) {
   await advance(page, 450);
-  assert.equal(await page.locator(".version b").textContent(), "0.9.3");
+  assert.equal(await page.locator(".version b").textContent(), "0.9.3.1");
   let state = await read(page);
   assert.equal(state.wave, "1");
   assert.equal(state.alive, "3");
@@ -272,6 +272,8 @@ export async function checkExtremeBattleMovement(page, native) {
   await page.evaluate(() => {
     for (const [id, value] of Object.entries({
       movement: 100,
+      groundAcceleration: 100,
+      agility: 100,
       jumpHeight: 100,
       gravity: 100,
     })) {

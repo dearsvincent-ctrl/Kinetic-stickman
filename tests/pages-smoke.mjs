@@ -4,6 +4,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { openBrowser } from "./browser-driver.mjs";
+import { checkGroundRefinement } from "./v0931-browser.mjs";
 import { checkProgression } from "./v092-browser.mjs";
 import { checkProgressionRefinement } from "./v093-browser.mjs";
 import { checkGameplay } from "./manual-gameplay-browser.mjs";
@@ -45,7 +46,7 @@ const configuredBase = process.env.GITHUB_REPOSITORY
 const base = process.env.PAGES_TEST_BASE || configuredBase;
 const suite = process.env.PAGES_TEST_SUITE || "all";
 assert.ok(
-  ["all", "movement", "encounter", "polish"].includes(suite),
+  ["all", "movement", "encounter", "polish", "progression"].includes(suite),
   "Unknown Pages test suite",
 );
 assert.match(
@@ -132,7 +133,7 @@ try {
       await run.page.evaluate(() => typeof window.__KINETIC__),
       "undefined",
     );
-    if (suite !== "polish") {
+    if (suite !== "polish" && suite !== "progression") {
       await checkActiveBattle(run.page, run.native);
       await checkPunchAim(run.page, run.native);
       await checkEnemySettings(run.page, run.native);
@@ -147,6 +148,8 @@ try {
       await checkReactions(run.page, run.native);
       await checkStandingCombat(run.page, run.native);
       await checkDeveloperMenu(run.page, run.native);
+    }
+    if (suite === "all" || suite === "progression") {
       // Character saves are an independent persistence domain. A fresh browser
       // avoids inheriting deliberately extreme legacy sandbox fixtures.
       const characterRun = await openBrowser(`${origin}${base}`);
@@ -156,6 +159,7 @@ try {
           characterRun.page,
           characterRun.native,
         );
+        await checkGroundRefinement(characterRun.page, characterRun.native);
         assert.deepEqual(
           characterRun.errors,
           [],

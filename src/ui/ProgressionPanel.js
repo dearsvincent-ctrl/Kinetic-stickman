@@ -1,3 +1,4 @@
+import { CharacterManagement } from "./CharacterManagement.js";
 import {
   STATISTICS,
   ABILITIES,
@@ -54,6 +55,8 @@ export class ProgressionPanel {
       this.preview,
       this.fields,
     );
+    this.management = new CharacterManagement(game, this.dialog);
+    this.dialog.insertBefore(this.management.section, this.preview);
     document.body.append(this.dialog);
     const entry = button("character-button", "Character progression ↗", () =>
       this.open(),
@@ -86,6 +89,7 @@ export class ProgressionPanel {
     // Reward bursts can contain several physical tags in one simulation step.
     // Do not allocate/rebuild hidden statistic cards for each reward.
     if (!force && !this.dialog.open && this.fields.children.length) return;
+    this.management?.refresh();
     const character = this.game.activeCharacter,
       s = character.state,
       oldOpen = new Set(
@@ -93,14 +97,17 @@ export class ProgressionPanel {
       ),
       scroll = this.dialog.scrollTop,
       first = !this.fields.children.length;
-    this.overview.textContent = `Level ${s.level} · XP ${s.experience} / ${s.level >= character.economy.maxLevel ? "MAX" : experienceRequired(s.level, character.economy)} · ${s.points} upgrade ${s.points === 1 ? "point" : "points"}`;
+    this.overview.textContent = `${this.game.characterIdentity ?? "MAIN CHARACTER"} · Level ${s.level} · XP ${s.experience} / ${s.level >= character.economy.maxLevel ? "MAX" : experienceRequired(s.level, character.economy)} · ${s.points} upgrade ${s.points === 1 ? "point" : "points"}`;
     this.meter.max = experienceRequired(s.level, character.economy);
     this.meter.value =
       s.level >= character.economy.maxLevel ? this.meter.max : s.experience;
     this.notice.textContent = this.game.progressionPreview
       ? "TEMPORARY TEST · changes and rewards are discarded when you end this preview."
       : (character.loadError ??
-        `${character.persistence === "local" ? "Saved locally in this browser." : "Session only: browser storage unavailable."} Earn ${character.economy.defeatExperience} XP per combat defeat or ${character.economy.tagExperience} XP per tag; ${character.economy.pointsPerLevel} points per level. ${this.game.sandboxEnabled ? "Sandbox physics override your build. Use a temporary developer preview to test it." : "Upgrades affect this character immediately."}`);
+        `${character.persistence === "local" ? "Saved locally in this browser." : "Session only: browser storage unavailable."} Earn ${character.economy.defeatExperience} XP per combat defeat or ${character.economy.tagExperience} XP per tag; ${character.economy.pointsPerLevel} points per level. ${this.game.sandboxEnabled && !this.game.mainProgressionTest ? "Sandbox physics override your build. Use a temporary developer preview to test it." : "Character progression is applied to actual gameplay."}`);
+    const migration = s.migrations?.find((m) => m.id === "v0931-running-speed");
+    if (migration)
+      this.notice.textContent += ` Running Speed removed: ${migration.refund} points refunded (${migration.estimated ? "reconstructed legacy cost" : "recorded prices"}).`;
     this.fields.replaceChildren();
     for (const [id, name] of [
       ["movement", "Movement"],
@@ -236,7 +243,7 @@ export class ProgressionPanel {
     const s = this.game.activeCharacter.state;
     if (this.testStatus) {
       this.testStatus.textContent = this.game.progressionPreview
-        ? `Temporary character · level ${s.level} · ${s.points} points · never saved`
+        ? `${this.game.characterIdentity} · level ${s.level} · ${s.points} points · main save protected`
         : "Saved character is protected. Begin a temporary test to experiment.";
       for (const b of this.testButtons)
         b.disabled = !this.game.progressionPreview;
@@ -251,8 +258,13 @@ export class ProgressionPanel {
     section.append(
       button(
         "progression-test-start",
-        "Begin / restart temporary character test",
-        () => this.game.setProgressionPreview(true),
+        "New Temporary Character · level 1",
+        () => this.game.setProgressionPreview(true, { kind: "fresh" }),
+      ),
+    );
+    section.append(
+      button("progression-test-clone", "Clone Current Main Character", () =>
+        this.game.setProgressionPreview(true, { kind: "clone" }),
       ),
     );
     this.testButtons = [

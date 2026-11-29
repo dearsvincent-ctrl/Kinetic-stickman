@@ -59,6 +59,14 @@ export async function checkMovementAbilities(page, native) {
   for (const speed of [3, 5, 20, 50, 100]) {
     await fresh(page, { practice: true });
     await setRange(page, "physics", { id: "movement", log: true }, speed);
+    // Explicit launch fixture: high ground speed no longer grants acceleration.
+    await setRange(
+      page,
+      "physics",
+      { id: "groundAcceleration", log: true },
+      100,
+    );
+    await setRange(page, "physics", { id: "agility", log: true }, 100);
     await close(page);
     const controls = await stick(page, native);
     await controls.move(0, -1);
@@ -99,6 +107,7 @@ export async function checkExtremeWall(page, native) {
   const wallControls = await stick(page, native);
   await navigateX(page, wallControls, 50);
   await setRange(page, "physics", { id: "movement", log: true }, 100);
+  await setRange(page, "physics", { id: "groundAcceleration", log: true }, 100);
   await close(page);
   await wallControls.move(0, 1);
   const contact = await until(

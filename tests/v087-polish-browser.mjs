@@ -278,7 +278,7 @@ async function checkSettings(page, native) {
   finger = touch(2, { x: b.x + b.width * 0.8, y: b.y + b.height / 2 });
   await native("touchMove", [joy, finger], [finger]);
   await native("touchEnd", [finger], [finger]);
-  await advance(page, 220);
+  await advance(page, 400);
   const during = await read(page);
   assert.ok(
     during.polish.sprintAggression > 1,
@@ -576,6 +576,7 @@ export async function checkSpeedEffects(page, native) {
   await open(page, "speed-effects");
   await page.locator("#physics-reset").click();
   await setRange(page, "physics", { id: "movement", log: true }, 4);
+  await setRange(page, "physics", { id: "groundAcceleration", log: true }, 20);
   await setRange(
     page,
     "speed-effects",
@@ -681,7 +682,7 @@ export async function checkSpeedEffects(page, native) {
 export async function checkV087Polish(page, native) {
   await page.setViewportSize({ width: 844, height: 390 });
   await fresh(page, { practice: true });
-  assert.equal(await page.locator(".version b").textContent(), "0.9.3");
+  assert.equal(await page.locator(".version b").textContent(), "0.9.3.1");
   const independent = await unrelated(page);
   await checkSettings(page, native);
   console.log(

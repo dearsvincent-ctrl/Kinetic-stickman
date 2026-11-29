@@ -1,3 +1,4 @@
+import { GROUND_DEFAULTS } from "../movement/GroundLocomotion.js";
 import { STATISTICS, ABILITIES, ECONOMY } from "./ProgressionCatalog.js";
 export const CURVE_TYPES = Object.freeze([
   "diminishing",
@@ -39,6 +40,10 @@ export const REFERENCE_RULES = Object.freeze({
     ]),
   ),
   startingAttributes: Object.fromEntries(STATISTICS.map((d) => [d.id, 1])),
+  ground: { ...GROUND_DEFAULTS },
+  legacyRefunds: {
+    runningSpeed: { costBase: 1, costGrowth: 0.5, costPower: 1 },
+  },
   economy: { ...ECONOMY },
   abilities: Object.fromEntries(
     ABILITIES.map((a) => [
@@ -64,10 +69,24 @@ export const gameplayBounds = (d) => ({
 export function sanitizeRules(raw = {}) {
   raw = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const result = copy(REFERENCE_RULES);
+  for (const [key, base] of Object.entries(GROUND_DEFAULTS))
+    result.ground[key] = number(
+      raw.ground?.[key],
+      key === "speedTurning" ? 0 : 0.001,
+      key === "maxTurnRate" ? 120 : 10000,
+      base,
+    );
   result.name =
     typeof raw.name === "string"
       ? raw.name.trim().slice(0, 64) || result.name
       : result.name;
+  const removed = raw.stats?.runningSpeed ?? raw.legacyRefunds?.runningSpeed;
+  if (removed)
+    result.legacyRefunds.runningSpeed = {
+      costBase: number(removed.costBase, 1, 1000, 1),
+      costGrowth: number(removed.costGrowth, 0, 100, 0.5),
+      costPower: number(removed.costPower, 1, 3, 1),
+    };
   for (const d of STATISTICS) {
     const v = raw.stats?.[d.id] ?? {},
       o = result.stats[d.id];

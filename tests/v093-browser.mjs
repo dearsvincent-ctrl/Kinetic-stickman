@@ -38,6 +38,10 @@ async function confirm(p, id, accept) {
   await press(p, id);
 }
 export async function checkProgressionRefinement(p, native) {
+  const dirtyGuard = (d) => {
+    if (d.message().includes("unsaved temporary")) d.accept();
+  };
+  p.on("dialog", dirtyGuard);
   await p.evaluate(
     (keys) => keys.forEach((k) => localStorage.removeItem(k)),
     [PROGRESSION_KEY, PROGRESSION_LAB_KEY],
@@ -49,7 +53,7 @@ export async function checkProgressionRefinement(p, native) {
   await character(p);
   assert.equal(await p.locator(".progression-stat").count(), 0);
   const rows = await p.locator('[id^="progression-stat-"]').allTextContents();
-  assert.equal(rows.length, 20);
+  assert.equal(rows.length, 19);
   assert.ok(rows.every((t) => t.includes("Attribute 1 /")));
   assert.ok(
     rows.every((t) => !t.includes("×")),
@@ -94,7 +98,7 @@ export async function checkProgressionRefinement(p, native) {
   await p.locator("#progression-preview-agility").click();
   await p.locator("#progression-confirm").tap();
   const permanent = await saved(p);
-  assert.equal(permanent.version, 2);
+  assert.equal(permanent.version, 3);
   assert.equal(permanent.experience, 31);
   assert.equal(permanent.points, 8);
   assert.ok(permanent.unlocked.includes("aerialReserve"));
@@ -306,6 +310,7 @@ export async function checkProgressionRefinement(p, native) {
   await advance(p);
   await p.screenshot({ path: "test-results/v093-balancing-landscape.png" });
   await p.locator("#physics-close").click();
+  p.off("dialog", dirtyGuard);
   console.log(
     "PASS: v093 locked live curve editor, numerical previews, native scrolling, independent config persistence, confirmed activation, equal-budget build libraries/respec, sandbox isolation and Combat/Tag switching",
   );

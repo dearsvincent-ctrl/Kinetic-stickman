@@ -1,3 +1,4 @@
+import { resolveGround } from "./GroundLocomotion.js";
 import { resolveAbilities } from "./MovementAbilities.js";
 import { DASH_CONFIG } from "./DashState.js";
 import { JUMP_CONFIG } from "./JumpState.js";
@@ -78,6 +79,7 @@ export function resolveMovementConfig(options = {}) {
     throw new RangeError("maxAerialDashes must be a nonnegative integer");
   return Object.freeze({
     abilities: resolveAbilities(config.abilities),
+    ground: resolveGround(config.ground),
     locomotion: Object.freeze(locomotion),
     analogue: createAnalogueProfile(locomotion, config.analogue),
     groundDash: dashProfile(

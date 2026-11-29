@@ -1,3 +1,4 @@
+import { advanceGround } from "./GroundLocomotion.js";
 import { agilityResponse } from "./MovementAbilities.js";
 import { MOVEMENT_DEFAULTS } from "./MovementConfig.js";
 import { createAnalogueProfile } from "./AnalogueLocomotion.js";
@@ -46,6 +47,13 @@ export class CharacterController {
     this.facingTurnRate = facingTurnRate;
     this.facingResponse = facingResponse;
     this.motionDriver = null;
+    this.groundTurnSign = 1;
+    this.groundTelemetry = {
+      currentSpeed: 0,
+      requestedSpeed: 0,
+      currentHeading: 0,
+      requestedHeading: 0,
+    };
     this.desired = new Vector3();
     this.displacement = new Vector3();
     this.previous = new Vector3();
@@ -492,6 +500,11 @@ export class CharacterController {
       this.updateDriven(dt);
       return;
     }
+    if (this.config.ground) {
+      advanceGround(this, dt);
+      this.move(dt);
+      return;
+    }
     this.velocity.lerp(
       this.desired,
       dampFactor(
@@ -601,7 +614,9 @@ export class CharacterController {
       this.heading = dampAngle(
         this.heading,
         this.blockedInputHeading ?? Math.atan2(-actualX, -actualZ),
-        13 * agilityResponse(this.config.abilities.agility),
+        this.config.ground && this.jump.canActOnGround
+          ? Math.min(100, 13 * (this.config.abilities.agility ?? 1) ** 0.7)
+          : 13 * agilityResponse(this.config.abilities.agility),
         dt,
       );
       this.root.rotation.y = this.heading;
