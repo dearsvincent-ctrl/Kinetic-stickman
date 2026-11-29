@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   SETTING_CATALOG,
+  CATEGORIES,
   MENU_PREFERENCES_KEY,
 } from "../src/sandbox/SettingsRegistry.js";
 import { CONFIGURATIONS_KEY } from "../src/sandbox/SandboxConfigurations.js";
@@ -68,7 +69,13 @@ async function invoke(page, id, confirm = null) {
 async function checkNavigation(page) {
   await fresh(page);
   await show(page);
-  assert.equal(await page.locator(".developer-category").count(), 9);
+  assert.deepEqual(
+    await page
+      .locator(".developer-category")
+      .evaluateAll((nodes) => nodes.map((n) => n.dataset.devCategory).sort()),
+    CATEGORIES.map((c) => c.id).sort(),
+    "Every current category, including Agility Trials, has exactly one group",
+  );
   for (const d of SETTING_CATALOG.values())
     assert.equal(
       await page.locator(`#${d.id}`).count(),
