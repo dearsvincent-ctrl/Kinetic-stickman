@@ -1,0 +1,492 @@
+{
+  "version": "0.9.4.1",
+  "units": "speed in world units/s; cadence in full cycles per leg/s; ankle range in metres",
+  "rows": [
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 5.2,
+      "cadence": 1.8200000000000092,
+      "visibleCadence": 1.8200000000000092,
+      "ankleRange": 0.42907925572127265,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 30,
+      "cadence": 2.5196077310789797,
+      "visibleCadence": 2.5196077310789797,
+      "ankleRange": 0.4743767063109944,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 60,
+      "cadence": 5.329920128684209,
+      "visibleCadence": 5.329920128684209,
+      "ankleRange": 0.48509529505676763,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 80,
+      "cadence": 6.175705421692435,
+      "visibleCadence": 6.175705421692435,
+      "ankleRange": 0.4858420526724456,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 90,
+      "cadence": 6.521987546522199,
+      "visibleCadence": 6.521987546522199,
+      "ankleRange": 0.4857009991995474,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 100,
+      "cadence": 6.831747462556205,
+      "visibleCadence": 6.831747462556205,
+      "ankleRange": 0.4897996605118867,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 150,
+      "cadence": 8.023814880394195,
+      "visibleCadence": 7.956996655737824,
+      "ankleRange": 0.4931431715318238,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 200,
+      "cadence": 8.869600173402421,
+      "visibleCadence": 8.61016059045377,
+      "ankleRange": 0.47785827959220695,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": false,
+      "speed": 520,
+      "cadence": 11.678803821783056,
+      "visibleCadence": 10.111974095230554,
+      "ankleRange": 0.49941512087278844,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 5.2,
+      "cadence": 1.8200000000000092,
+      "visibleCadence": 1.8200000000000092,
+      "ankleRange": 0.42907925572127265,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 30,
+      "cadence": 2.5196077310789797,
+      "visibleCadence": 2.5196077310789797,
+      "ankleRange": 0.4743767063109944,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 60,
+      "cadence": 5.329920128684209,
+      "visibleCadence": 5.329920128684209,
+      "ankleRange": 0.48509529505676763,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 80,
+      "cadence": 6.175705421692435,
+      "visibleCadence": 6.175705421692435,
+      "ankleRange": 0.4858420526724456,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 90,
+      "cadence": 6.521987546522199,
+      "visibleCadence": 6.521987546522199,
+      "ankleRange": 0.4857009991995474,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 100,
+      "cadence": 6.831747462556205,
+      "visibleCadence": 6.831747462556205,
+      "ankleRange": 0.4897996605118867,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 150,
+      "cadence": 8.023814880394195,
+      "visibleCadence": 7.956996655737824,
+      "ankleRange": 0.4931431715318238,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 200,
+      "cadence": 8.869600173402421,
+      "visibleCadence": 8.61016059045377,
+      "ankleRange": 0.47785827959220695,
+      "contactResets": 0
+    },
+    {
+      "hz": 30,
+      "sandbox": true,
+      "speed": 520,
+      "cadence": 11.678803821783056,
+      "visibleCadence": 10.111974095230554,
+      "ankleRange": 0.49941512087278844,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 5.2,
+      "cadence": 1.8200000000000107,
+      "visibleCadence": 1.8200000000000107,
+      "ankleRange": 0.4666652614243018,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 30,
+      "cadence": 2.5196077310789815,
+      "visibleCadence": 2.5196077310789815,
+      "ankleRange": 0.4758061888791397,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 60,
+      "cadence": 5.329920128684211,
+      "visibleCadence": 5.329920128684211,
+      "ankleRange": 0.4852057012743233,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 80,
+      "cadence": 6.175705421692439,
+      "visibleCadence": 6.175705421692439,
+      "ankleRange": 0.4881165485387248,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 90,
+      "cadence": 6.521987546522204,
+      "visibleCadence": 6.521987546522204,
+      "ankleRange": 0.4892245483640863,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 100,
+      "cadence": 6.831747462556209,
+      "visibleCadence": 6.831747462556209,
+      "ankleRange": 0.4902606222757137,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 150,
+      "cadence": 8.023814880394202,
+      "visibleCadence": 8.023814880394202,
+      "ankleRange": 0.49385046353485,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 200,
+      "cadence": 8.86960017340243,
+      "visibleCadence": 8.86960017340243,
+      "ankleRange": 0.4956310086768513,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": false,
+      "speed": 520,
+      "cadence": 11.678803821783067,
+      "visibleCadence": 11.678803821783067,
+      "ankleRange": 0.49926070783290993,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 5.2,
+      "cadence": 1.8200000000000107,
+      "visibleCadence": 1.8200000000000107,
+      "ankleRange": 0.4666652614243018,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 30,
+      "cadence": 2.5196077310789815,
+      "visibleCadence": 2.5196077310789815,
+      "ankleRange": 0.4758061888791397,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 60,
+      "cadence": 5.329920128684211,
+      "visibleCadence": 5.329920128684211,
+      "ankleRange": 0.4852057012743233,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 80,
+      "cadence": 6.175705421692439,
+      "visibleCadence": 6.175705421692439,
+      "ankleRange": 0.4881165485387248,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 90,
+      "cadence": 6.521987546522204,
+      "visibleCadence": 6.521987546522204,
+      "ankleRange": 0.4892245483640863,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 100,
+      "cadence": 6.831747462556209,
+      "visibleCadence": 6.831747462556209,
+      "ankleRange": 0.4902606222757137,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 150,
+      "cadence": 8.023814880394202,
+      "visibleCadence": 8.023814880394202,
+      "ankleRange": 0.49385046353485,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 200,
+      "cadence": 8.86960017340243,
+      "visibleCadence": 8.86960017340243,
+      "ankleRange": 0.4956310086768513,
+      "contactResets": 0
+    },
+    {
+      "hz": 60,
+      "sandbox": true,
+      "speed": 520,
+      "cadence": 11.678803821783067,
+      "visibleCadence": 11.678803821783067,
+      "ankleRange": 0.49926070783290993,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 5.2,
+      "cadence": 1.8200000000000118,
+      "visibleCadence": 1.8200000000000118,
+      "ankleRange": 0.46752645872825344,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 30,
+      "cadence": 2.519607731078983,
+      "visibleCadence": 2.519607731078983,
+      "ankleRange": 0.4781714675808787,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 60,
+      "cadence": 5.329920128684214,
+      "visibleCadence": 5.329920128684214,
+      "ankleRange": 0.4811077285679233,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 80,
+      "cadence": 6.175705421692442,
+      "visibleCadence": 6.175705421692442,
+      "ankleRange": 0.48801705579437044,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 90,
+      "cadence": 6.521987546522206,
+      "visibleCadence": 6.521987546522206,
+      "ankleRange": 0.4892205959249885,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 100,
+      "cadence": 6.831747462556213,
+      "visibleCadence": 6.831747462556213,
+      "ankleRange": 0.4902585975326403,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 150,
+      "cadence": 8.023814880394207,
+      "visibleCadence": 8.023814880394207,
+      "ankleRange": 0.4938515713073658,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 200,
+      "cadence": 8.869600173402436,
+      "visibleCadence": 8.869600173402436,
+      "ankleRange": 0.49594862877188317,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": false,
+      "speed": 520,
+      "cadence": 11.678803821783074,
+      "visibleCadence": 11.678803821783074,
+      "ankleRange": 0.4976823107337657,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 5.2,
+      "cadence": 1.8200000000000118,
+      "visibleCadence": 1.8200000000000118,
+      "ankleRange": 0.46752645872825344,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 30,
+      "cadence": 2.519607731078983,
+      "visibleCadence": 2.519607731078983,
+      "ankleRange": 0.4781714675808787,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 60,
+      "cadence": 5.329920128684214,
+      "visibleCadence": 5.329920128684214,
+      "ankleRange": 0.4811077285679233,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 80,
+      "cadence": 6.175705421692442,
+      "visibleCadence": 6.175705421692442,
+      "ankleRange": 0.48801705579437044,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 90,
+      "cadence": 6.521987546522206,
+      "visibleCadence": 6.521987546522206,
+      "ankleRange": 0.4892205959249885,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 100,
+      "cadence": 6.831747462556213,
+      "visibleCadence": 6.831747462556213,
+      "ankleRange": 0.4902585975326403,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 150,
+      "cadence": 8.023814880394207,
+      "visibleCadence": 8.023814880394207,
+      "ankleRange": 0.4938515713073658,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 200,
+      "cadence": 8.869600173402436,
+      "visibleCadence": 8.869600173402436,
+      "ankleRange": 0.49594862877188317,
+      "contactResets": 0
+    },
+    {
+      "hz": 144,
+      "sandbox": true,
+      "speed": 520,
+      "cadence": 11.678803821783074,
+      "visibleCadence": 11.678803821783074,
+      "ankleRange": 0.4976823107337657,
+      "contactResets": 0
+    }
+  ]
+}

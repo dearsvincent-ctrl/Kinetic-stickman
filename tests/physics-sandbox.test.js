@@ -422,7 +422,9 @@ test("superhuman presentation advances gait without stretching or changing movem
       );
   }
   assert.ok(prior > 1);
-  assert.ok(animator.locomotion.cadence <= 3);
+  assert.ok(
+    animator.locomotion.cadence > 8 && animator.locomotion.cadence <= 80,
+  );
 });
 test("sub-frame dash has bounded visual presentation without prolonging physics", () => {
   const dash = new DashState({ duration: 0.0025 }),

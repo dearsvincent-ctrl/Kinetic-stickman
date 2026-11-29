@@ -68,7 +68,9 @@ export class EnemyViews {
       fill.position.z = 0.002;
       bar.add(background, fill);
       agent.root.add(bar);
-      const animator = new CharacterAnimator(character);
+      const animator = new CharacterAnimator(character, {
+        adaptiveRunning: false,
+      });
       const view = {
         agent,
         character,

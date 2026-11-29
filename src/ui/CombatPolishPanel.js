@@ -46,6 +46,7 @@ export class CombatPolishPanel {
     this.airborne = sanitizeAirborneSettings(airborne);
     animator.aerodynamics.configure(this.airborne);
     this.animation = sanitizeAnimationSettings(animation);
+    animator.configureRunning?.(this.animation);
     animator.locomotion.aggression = this.animation.sprintAggression;
     if (new URLSearchParams(globalThis.location?.search).get("sandbox") !== "1")
       return;
@@ -77,17 +78,26 @@ export class CombatPolishPanel {
     });
     this.addSection({
       id: "animation-polish",
-      title: "Animation Presentation",
+      title: "Running Animation",
       parameters: ANIMATION_PARAMETERS,
-      note: "Visual accents only. The existing gait, movement speeds and foot-contact timing stay independent.",
+      note: "Phase C · actual velocity drives superhuman cadence; human-sized strides and a display-aware pose clock avoid stationary-looking legs. Limb trails show motion beyond display resolution. All nine controls are presentation-only and save independently; no movement, braking or airborne physics changes.",
       get: () => this.animation,
       apply: (values) => {
         this.animation = sanitizeAnimationSettings(values);
+        animator.configureRunning?.(this.animation);
         animator.locomotion.aggression = this.animation.sprintAggression;
       },
       defaults: ANIMATION_DEFAULTS,
       save: saveAnimationSettings,
     });
+    const runningDiagnostics = document.createElement("p");
+    runningDiagnostics.id = "running-animation-diagnostics";
+    runningDiagnostics.className = "physics-note";
+    runningDiagnostics.textContent =
+      "Cadence readout · full cycles per leg per second. Exposure trails communicate motion beyond display resolution.";
+    document
+      .querySelector("#animation-polish fieldset")
+      ?.append(runningDiagnostics);
     this.addSection({
       id: "speed-effects",
       title: "Superhuman Speed Effects",

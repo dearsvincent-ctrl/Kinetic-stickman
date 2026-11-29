@@ -18,11 +18,13 @@ const relative = (character, name) =>
     .getWorldPosition(new Vector3())
     .sub(character.root.position);
 
-test("v087 actual speed adds bounded opposing drive while preserving the identical contact clock", () => {
+test("legacy aggression accents remain bounded independently of the opt-in superhuman clock", () => {
   const normal = new LocomotionAnimator();
   const fast = new LocomotionAnimator();
   const excessive = new LocomotionAnimator();
   const quiet = new LocomotionAnimator();
+  for (const gait of [normal, fast, excessive, quiet])
+    gait.adaptiveRunning = false;
   fast.aggression = excessive.aggression = 1.5;
   quiet.aggression = 0;
   const poses = [normal, fast, excessive, quiet].map(() => ({
@@ -114,9 +116,7 @@ test("v087 1x/100x starts, stops and guard handoffs keep finite continuous rig g
           character.root.position.equals(position) &&
             character.root.quaternion.equals(rotation),
         );
-        assert.ok(
-          animator.locomotion.cadence <= ANIME_STYLE.locomotion.guardCadence,
-        );
+        assert.ok(animator.locomotion.cadence <= 80);
         for (const joint of Object.values(character.joints))
           assert.ok(
             [...joint.position, ...joint.quaternion].every(Number.isFinite),
@@ -131,9 +131,15 @@ test("v087 1x/100x starts, stops and guard handoffs keep finite continuous rig g
         const hand = relative(character, "rightHand"),
           foot = relative(character, "rightAnkle");
         if (previousHand)
-          assert.ok(hand.distanceTo(previousHand) < 22 * dt + 0.04);
+          assert.ok(
+            hand.distanceTo(previousHand) <
+              Math.max(22, animator.locomotion.sampleCadence * 5) * dt + 0.04,
+          );
         if (previousFoot)
-          assert.ok(foot.distanceTo(previousFoot) < 22 * dt + 0.04);
+          assert.ok(
+            foot.distanceTo(previousFoot) <
+              Math.max(22, animator.locomotion.sampleCadence * 5) * dt + 0.04,
+          );
         previousHand = hand;
         previousFoot = foot;
       }

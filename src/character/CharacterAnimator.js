@@ -1,3 +1,4 @@
+import { sanitizeAnimationSettings } from "../sandbox/AnimationSettings.js";
 import { AerodynamicAnimator } from "./AerodynamicAnimator.js";
 import { BrakingAnimator } from "./BrakingAnimator.js";
 import { DashPresentation } from "./DashPresentation.js";
@@ -48,10 +49,14 @@ function createFoot(side, offset, sign) {
  * hierarchy. Animation owns child transforms only; never root movement/yaw.
  */
 export class CharacterAnimator {
-  constructor(character, { style } = {}) {
+  constructor(character, { style, adaptiveRunning = true } = {}) {
     this.character = character;
     this.style = resolveAnimationStyle(style);
     this.locomotion = new LocomotionAnimator(this.style.locomotion);
+    this.locomotion.adaptiveRunning = adaptiveRunning;
+    this.fastRunAllowed = false;
+    this.lastActualSpeed = 0;
+    this.contactResets = 0;
     this.motion = new MotionPresentation(this.style.motion);
     this.brakingAnimation = new BrakingAnimator(character);
     this.recoveryAnimation = new MomentumRecoveryAnimator(character);
@@ -109,6 +114,11 @@ export class CharacterAnimator {
     this.initialized = false;
   }
 
+  configureRunning(settings) {
+    this.locomotion.settings = sanitizeAnimationSettings(settings);
+    this.locomotion.aggression = this.locomotion.settings.sprintAggression;
+  }
+
   update(
     dt,
     {
@@ -124,6 +134,7 @@ export class CharacterAnimator {
       movement,
       rotation,
       freeflow,
+      renderDt = dt,
     } = {},
   ) {
     if (!Number.isFinite(dt) || dt <= 0) return;
@@ -139,19 +150,50 @@ export class CharacterAnimator {
         ? (jump.floorHeight ?? 0)
         : 0;
     this.character.floorHeight = this.groundHeight;
+    this.fastFootHandoff =
+      this.locomotion.adaptiveRunning &&
+      (!jump || jump.phase === "grounded") &&
+      !dash?.active &&
+      !parkour?.attached &&
+      !freeflow?.active &&
+      !(combat?.attack.active && combat?.currentTechnique?.action === "kick") &&
+      this.aerialAttackAnimation.weight < 0.001;
+    this.fastRunAllowed =
+      this.fastFootHandoff && !braking?.engaged && !blocking;
+    const actualTravel = Math.hypot(
+      root.position.x - this.previousPosition.x,
+      root.position.z - this.previousPosition.z,
+    );
+    const discontinuity =
+      this.initialized &&
+      actualTravel >
+        Math.max(1.5, Math.max(speed, this.lastActualSpeed) * dt * 2 + 0.25);
+    this.lastActualSpeed = speed;
+    if (discontinuity) this.contactResets++;
     // At superhuman speed a human-length rig cannot plant feet for 100× the
     // distance. Carry contacts with excess travel instead of stretching the IK
     // or resetting the gait every frame. The physical root is never changed.
     const visualSpeed =
-      sandbox && speed > 5.2
+      (sandbox || this.fastRunAllowed) && speed > 5.2
         ? 5.2 + Math.min(2, Math.log2(speed / 5.2)) * 0.4
         : speed;
     const visualRatio = speed > 0 ? visualSpeed / speed : 1;
+    const groundedCarry =
+      this.locomotion.adaptiveRunning &&
+      (!jump || jump.canActOnGround) &&
+      !parkour?.attached &&
+      !dash?.active;
+    // Collision-resolved travel may be large even when terminal speed is zero.
+    // Carry that visual contact too; never strand feet at the pre-impact root.
+    const contactRatio =
+      sandbox || groundedCarry
+        ? Math.min(visualRatio, (6 * dt) / Math.max(1e-6, actualTravel))
+        : visualRatio;
     this.visualCarry
       .subVectors(root.position, this.previousPosition)
       .setY(0)
-      .multiplyScalar(1 - visualRatio);
-    if (sandbox && visualRatio < 1 && this.initialized) {
+      .multiplyScalar(1 - contactRatio);
+    if (contactRatio < 1 && this.initialized && !discontinuity) {
       for (const foot of this.footList) {
         foot.target.add(this.visualCarry);
         foot.anchor.add(this.visualCarry);
@@ -196,19 +238,21 @@ export class CharacterAnimator {
       actualSpeed: dashBound ? Math.min(speed, 2.6) : speed,
       combatWeight: this.locomotionCombatWeight,
       cadenceLimit: dashBound ? this.style.locomotion.dashCadence : Infinity,
+      allowSuperhuman: this.fastRunAllowed,
+      renderDt,
     });
     const moving = speed >= 0.015;
     const distance =
       Math.hypot(
         root.position.x - this.previousPosition.x,
         root.position.z - this.previousPosition.z,
-      ) * visualRatio;
+      ) * contactRatio;
     this.velocity
       .subVectors(root.position, this.previousPosition)
       .multiplyScalar(1 / dt);
     this.airVelocity.copy(movement?.velocity ?? this.velocity);
     this.airVelocity.y = jump?.verticalVelocity ?? 0;
-    if (sandbox) this.velocity.multiplyScalar(visualRatio);
+    if (contactRatio < 1) this.velocity.multiplyScalar(contactRatio);
     this.previousPosition.copy(root.position);
     this.rootYaw.copy(root.quaternion);
     this.velocity.y = 0;
@@ -224,7 +268,7 @@ export class CharacterAnimator {
       this.velocity,
       root.quaternion,
       (!jump || jump.ready) && !dash?.active,
-      distance > 1.5,
+      discontinuity,
     );
     const groundDash = dash?.mode === "air" ? null : dash;
     const dashOwnsFeet =
@@ -237,16 +281,16 @@ export class CharacterAnimator {
     // Mid-contact start avoids an overlong first planted step. Guard changes
     // during travel never reset phase or switch an existing contact early.
     if (moving && !this.wasMoving) {
-      this.gaitOffset = gait.duty * 0.5 - fract(gait.phase);
+      this.gaitOffset = gait.duty * 0.5 - fract(gait.posePhase);
       for (const foot of this.footList) {
-        foot.lastPhase = fract(gait.phase + this.gaitOffset + foot.offset);
+        foot.lastPhase = fract(gait.posePhase + this.gaitOffset + foot.offset);
         foot.duty = gait.duty;
         foot.deferSwing = false;
       }
     }
     for (const foot of this.footList) {
       this.restPosition(foot, this.rest);
-      if (!this.initialized || distance > 1.5) {
+      if (!this.initialized || discontinuity) {
         foot.target.copy(this.rest);
         foot.anchor.copy(this.rest);
         foot.yaw.copy(this.rootYaw);
@@ -329,7 +373,7 @@ export class CharacterAnimator {
       // Resume the ordinary planner from the physical landing, without a
       // stale pre-dash world anchor or a phase-wrap contact reset.
       for (const foot of this.footList) {
-        foot.lastPhase = fract(gait.phase + this.gaitOffset + foot.offset);
+        foot.lastPhase = fract(gait.posePhase + this.gaitOffset + foot.offset);
         foot.duty = gait.duty;
         foot.swingStart.copy(foot.target);
         foot.swingYaw.copy(foot.yaw);
@@ -358,6 +402,21 @@ export class CharacterAnimator {
         (1 - this.jumpWeight) *
         (1 - this.dashWeight),
     );
+    if (this.fastRunAllowed) {
+      const t = gait.settings,
+        w = gait.freeRunBlend * gait.movementBlend;
+      this.pose.spinePitch = MathUtils.clamp(
+        this.pose.spinePitch * MathUtils.lerp(1, t.forwardTorsoLean, w),
+        -0.9,
+        0.6,
+      );
+      for (const arm of this.pose.arms)
+        arm.x = MathUtils.clamp(
+          arm.x * MathUtils.lerp(1, t.armSwingIntensity, w),
+          -1.55,
+          1.55,
+        );
+    }
     this.motion.apply(
       this.pose,
       (1 - this.locomotionCombatWeight) *
@@ -413,7 +472,12 @@ export class CharacterAnimator {
       j[`${side}Shoulder`].rotation.set(arm.x, arm.y, arm.z);
       j[`${side}Elbow`].rotation.set(arm.elbow, 0, 0);
     }
-    this.continuity.apply(dt, Boolean(combat?.attack.active));
+    this.continuity.apply(
+      dt,
+      Boolean(combat?.attack.active),
+      this.fastRunAllowed ? gait.fastWeight * gait.sampleCadence * 12 : 0,
+      this.fastRunAllowed ? gait.settings.animationResponsiveness : 1,
+    );
 
     // Pelvis height follows the support legs instead of stretching a locked
     // ankle upward: down through double support, up through mid-step.
@@ -465,7 +529,7 @@ export class CharacterAnimator {
 
   updateFoot(foot) {
     const gait = this.locomotion;
-    const phase = fract(gait.phase + this.gaitOffset + foot.offset);
+    const phase = fract(gait.posePhase + this.gaitOffset + foot.offset);
     foot.currentPhase = phase;
     if (phase < foot.lastPhase) {
       const deferred = foot.deferSwing;
@@ -531,6 +595,28 @@ export class CharacterAnimator {
         foot.target.lerp(this.runningGoal, runWeight);
       } else foot.runningSwing = false;
       foot.yaw.copy(foot.swingYaw).slerp(this.footOrientation, smooth(t));
+    }
+    if (this.fastFootHandoff && gait.fastWeight > 0.001) {
+      gait.running.sampleCycle(
+        phase,
+        gait.stride,
+        gait.duty,
+        gait.sprintBlend,
+        this.runningLocal,
+      );
+      this.restPosition(foot, this.runningGoal);
+      this.runningGoal.addScaledVector(
+        this.travelDirection,
+        -this.runningLocal.z,
+      );
+      this.runningGoal.y += this.runningLocal.y;
+      foot.target.lerp(this.runningGoal, gait.fastWeight);
+      if (gait.fastWeight > 0.5) {
+        foot.duty = gait.duty;
+        foot.planted = phase < gait.duty;
+        if (foot.planted) foot.anchor.copy(foot.target);
+        foot.runningSwing = false;
+      }
     }
     // Sudden reversals can strand an old contact. Relax that exceptional
     // contact rather than stretching the knee through an impossible pose.

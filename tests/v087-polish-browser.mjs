@@ -299,7 +299,12 @@ async function checkSettings(page, native) {
     "Settings multitouch never initiates an attack",
   );
   await native("touchCancel", [], [joy]);
-  await setRange(page, "animation-polish", ANIMATION_PARAMETERS[0], 0.6);
+  await setRange(
+    page,
+    "animation-polish",
+    ANIMATION_PARAMETERS.find((p) => p.id === "sprintAggression"),
+    0.6,
+  );
   await setRange(
     page,
     "speed-effects",
@@ -682,7 +687,7 @@ export async function checkSpeedEffects(page, native) {
 export async function checkV087Polish(page, native) {
   await page.setViewportSize({ width: 844, height: 390 });
   await fresh(page, { practice: true });
-  assert.equal(await page.locator(".version b").textContent(), "0.9.4");
+  assert.equal(await page.locator(".version b").textContent(), "0.9.4.1");
   const independent = await unrelated(page);
   await checkSettings(page, native);
   console.log(

@@ -63,6 +63,26 @@ export class RunningGait {
     return out;
   }
 
+  sampleCycle(phase, stride, duty, sprint, out) {
+    const p = fract(phase);
+    if (p < duty) {
+      out.z = MathUtils.lerp(
+        -stride * 0.5,
+        stride * 0.5,
+        p / Math.max(0.01, duty),
+      );
+      out.y = 0;
+    } else
+      this.sampleFoot(
+        (p - duty) / (1 - duty),
+        stride,
+        (stride * (1 - duty)) / Math.max(0.01, duty),
+        sprint,
+        out,
+      );
+    return out;
+  }
+
   applyBody(pose, gait, phase, acceleration) {
     const s = this.style,
       sprint = gait.sprintBlend;
@@ -118,7 +138,11 @@ export class RunningGait {
     this.trail = MathUtils.damp(this.trail, trailing, s.armResponse, gait.dt);
     for (let i = 0; i < 2; i++) {
       const arm = pose.arms[i];
-      const drive = Math.cos((phase + i * 0.5 - 0.22) * Math.PI * 2);
+      const drive = Math.cos(
+        (gait.armPhase + (phase - gait.posePhase) + i * 0.5 - 0.22) *
+          Math.PI *
+          2,
+      );
       const pump = drive * MathUtils.lerp(s.runArm, s.sprintArm, sprint);
       arm.x = MathUtils.lerp(
         arm.x,

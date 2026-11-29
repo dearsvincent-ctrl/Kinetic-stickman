@@ -28,7 +28,7 @@ export class PoseContinuity {
     this.initialized = false;
     this.velocity.set(0, 0, 0);
   }
-  apply(dt, attacking = false) {
+  apply(dt, attacking = false, runningResponse = 0, responsiveness = 1) {
     const j = this.character.joints;
     if (!this.initialized) {
       for (let i = 0; i < JOINTS.length; i++)
@@ -39,7 +39,10 @@ export class PoseContinuity {
     }
     const response = attacking
       ? this.style.strikeResponse
-      : this.style.upperResponse;
+      : Math.max(
+          runningResponse * 0.67,
+          (this.style.upperResponse + runningResponse) * responsiveness,
+        );
     const blend = 1 - Math.exp(-response * Math.min(dt, 0.1));
     for (let i = 0; i < JOINTS.length; i++) {
       const joint = j[JOINTS[i]];
@@ -47,7 +50,10 @@ export class PoseContinuity {
       joint.quaternion.copy(this.states[i]);
     }
     this.goal.copy(j.hips.position);
-    const omega = this.style.pelvisResponse,
+    const omega = Math.max(
+        this.style.pelvisResponse * responsiveness,
+        runningResponse,
+      ),
       time = Math.min(dt, 0.1),
       decay = Math.exp(-omega * time);
     for (const axis of AXES) {

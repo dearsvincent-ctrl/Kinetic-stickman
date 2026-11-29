@@ -122,7 +122,8 @@ test("contact-coordinated walk, run and sprint retain distinct flight, bounded r
       hipLo = Math.min(hipLo, c.joints.hips.position.y);
       hipHi = Math.max(hipHi, c.joints.hips.position.y);
       if (a.pose.hipYaw * a.pose.spineYaw < 0) opposition++;
-      assert.ok(a.locomotion.cadence <= 2.4);
+      assert.ok(a.locomotion.cadence <= (speed > 20 ? 80 : 2.4));
+      if (speed === 520 && f > 120) assert.ok(a.locomotion.cadence > 8);
       assert.ok(
         c.joints.hips.position.y > 0.75 && c.joints.hips.position.y < 1.03,
       );

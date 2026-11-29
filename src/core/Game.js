@@ -1,3 +1,4 @@
+import { RunningLimbTrails } from "../character/RunningLimbTrails.js";
 import { loadAirborneSettings } from "../sandbox/AirborneAnimationSettings.js";
 import { DeveloperMenu } from "../ui/DeveloperMenu.js";
 import { freshCharacterState } from "../progression/CharacterProgression.js";
@@ -194,6 +195,21 @@ export class Game {
     // Reuse live movement context; accepted attacks take their own snapshot.
     this.combatContext = createCombatContext();
     this.animator = new CharacterAnimator(this.character);
+    this.runningTrails = new RunningLimbTrails(this.character);
+    this.scene.add(this.runningTrails.mesh);
+    this.runningTelemetry = {
+      rates: this.animator.locomotion.diagnostics,
+      feet: [
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      hands: [
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      contactResets: 0,
+      trailSegments: 0,
+    };
     this.acrobaticPresenter = new AcrobaticPresenter(
       this.character,
       this.animator,
@@ -341,6 +357,10 @@ export class Game {
       airborne: loadAirborneSettings(cameraStorage) ?? undefined,
       storage: cameraStorage,
     });
+    this.runningDiagnosticNode = document.querySelector(
+      "#running-animation-diagnostics",
+    );
+    this.runningDiagnosticFrame = 0;
     this.progression.subscribe((character, { mechanics }) => {
       if (mechanics) this.applyCharacterProgression();
       this.progressionPanel?.render();
@@ -549,6 +569,7 @@ export class Game {
     this.lastRotationJumpSequence = 0;
     this.bodyRotation.reset(0);
     this.acrobaticPresenter?.reset();
+    this.runningTrails?.reset();
     this.animator.initialized = false;
     this.animator.previousPosition.copy(this.character.root.position);
     this.battle.reset();
@@ -720,6 +741,31 @@ export class Game {
       out.ground = this.controller.groundTelemetry;
       out.braking = this.controller.braking;
       out.airborne = this.animator.aerodynamics.diagnostics;
+      if (this.runningTelemetry) {
+        const r = this.runningTelemetry;
+        for (let i = 0; i < 2; i++) {
+          const side = i === 0 ? "left" : "right";
+          this.character.joints[side + "Ankle"]
+            .getWorldPosition(this.polishStrikePoint)
+            .sub(this.character.root.position)
+            .toArray(r.feet[i]);
+          this.character.joints[side + "Hand"]
+            .getWorldPosition(this.polishStrikePoint)
+            .sub(this.character.root.position)
+            .toArray(r.hands[i]);
+        }
+        r.contactResets = this.animator.contactResets;
+        r.trailSegments = this.runningTrails?.segments ?? 0;
+        out.running = r;
+        if (this.runningDiagnosticNode) {
+          this.runningDiagnosticNode.dataset.pose = JSON.stringify(r);
+          if (
+            ++this.runningDiagnosticFrame % 6 === 0 &&
+            !this.physicsSandbox.panel.hidden
+          )
+            this.runningDiagnosticNode.textContent = `Actual ${r.rates.actualSpeed.toFixed(1)} m/s · requested ${r.rates.cadence.toFixed(2)} / visible ${r.rates.sampleCadence.toFixed(2)} cycles/s per leg · ${r.rates.aliasLimited ? "exposure reconstruction" : "resolved"} · ${r.trailSegments} trail segments`;
+        }
+      }
     }
     const fx = this.speedEffects;
     Object.assign(out.effects, {
@@ -852,6 +898,7 @@ export class Game {
           movement: this.controller,
           rotation: this.bodyRotation,
           freeflow: this.freeflow,
+          renderDt: dt,
         });
         this.acrobaticPresenter.apply(
           STEP,
@@ -887,6 +934,13 @@ export class Game {
       );
       this.arena.updateFocus(this.character.root.position);
       this.enemyViews.update(dt, this.camera, this.character.root.position);
+      this.runningTrails?.update(
+        dt,
+        this.animator,
+        this.animator.fastRunAllowed &&
+          !this.combat.attack.active &&
+          this.bodyRotation.phase === "idle",
+      );
     }
     this.dummy.setTargeted(
       this.contactFeedbackRemaining > 0 &&

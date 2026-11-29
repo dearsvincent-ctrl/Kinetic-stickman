@@ -13,6 +13,7 @@ export class AthleticCoordination {
     this.load = 0;
     this.flight = 0;
     this.offset = new Vector3();
+    this.runningSample = new Vector3();
   }
   apply(dt, pose, gait, feet, root, direction, motion, freeWeight) {
     const s = this.style,
@@ -41,7 +42,11 @@ export class AthleticCoordination {
         load = Math.max(load, pressure);
         support += foot.sign * (0.3 + 0.7 * pressure);
       }
-    const response = 1 - Math.exp(-s.contactResponse * dt);
+    const response =
+      1 -
+      Math.exp(
+        -(s.contactResponse + gait.fastWeight * gait.sampleCadence * 12) * dt,
+      );
     this.split += (split - this.split) * response;
     this.support += (MathUtils.clamp(support, -1, 1) - this.support) * response;
     this.load += (load - this.load) * response;
@@ -98,7 +103,26 @@ export class AthleticCoordination {
     );
     const trail = Math.min(1, gait.running.trail * 1.5) * sprint;
     for (let i = 0; i < 2; i++) {
-      const drive = (i === 0 ? -1 : 1) * this.split;
+      gait.running.sampleCycle(
+        gait.armPhase + (gait.sampleOffset ?? 0) + i * 0.5,
+        gait.stride,
+        gait.duty,
+        gait.sprintBlend,
+        this.runningSample,
+      );
+      // Rearward leg drive produces a forward arm drive on that side.
+      const cycle = MathUtils.clamp(
+        this.runningSample.z / Math.max(0.1, gait.stride * 0.5),
+        -1,
+        1,
+      );
+      const independent =
+        gait.settings.armSwingSpeed !== 1 ? gait.freeRunBlend : 0;
+      const drive = MathUtils.lerp(
+        (i === 0 ? -1 : 1) * this.split,
+        cycle,
+        Math.max(gait.fastWeight, independent),
+      );
       const arm = pose.arms[i];
       arm.x = MathUtils.lerp(
         arm.x,
