@@ -217,6 +217,9 @@ export class ControlLayoutEditor {
     this.setStatus("Drag controls, then Save.");
     this.refresh();
     this.cancelButton.focus({ preventScroll: true });
+    document.dispatchEvent(
+      new CustomEvent("control-layout", { detail: "edit" }),
+    );
   }
 
   save() {
@@ -230,12 +233,18 @@ export class ControlLayoutEditor {
       return;
     }
     this.layout = this.draft ? validateLayout(this.draft) : null;
+    document.dispatchEvent(
+      new CustomEvent("control-layout", { detail: "save" }),
+    );
     this.finish();
   }
 
   cancel() {
     if (!this.editing) return;
     this.endDrag();
+    document.dispatchEvent(
+      new CustomEvent("control-layout", { detail: "cancel" }),
+    );
     this.finish();
   }
 
@@ -245,6 +254,9 @@ export class ControlLayoutEditor {
     this.draft = null;
     this.refresh();
     this.setStatus("Defaults shown. Save or Cancel.");
+    document.dispatchEvent(
+      new CustomEvent("control-layout", { detail: "reset" }),
+    );
   }
 
   finish() {
@@ -313,7 +325,9 @@ export class ControlLayoutEditor {
       ".topbar",
       ".arena-heading",
       "#battle-status",
-      "#trial-hud",
+      "#trial-hud:not(.is-collapsed)",
+      "#trial-hud-tab",
+      "#trial-compact",
       ".camera-tools",
       ".movement-readout",
     ]
@@ -391,7 +405,12 @@ export class ControlLayoutEditor {
   }
 
   pointerDown(event) {
-    if (!this.editing || this.toolbar.contains(event.target)) return;
+    if (
+      !this.editing ||
+      this.toolbar.contains(event.target) ||
+      event.target.closest?.("[data-layout-auxiliary]")
+    )
+      return;
     this.consume(event);
     if (this.drag || (event.pointerType === "mouse" && event.button !== 0))
       return;

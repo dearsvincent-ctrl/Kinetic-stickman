@@ -1,3 +1,4 @@
+import { checkTrialHud } from "./trial-hud-browser.mjs";
 import { checkAgilityTrials } from "./v095-trials-browser.mjs";
 import { checkSuperhumanRunning } from "./v0941-running-browser.mjs";
 import { checkActiveBraking } from "./v094-braking-browser.mjs";
@@ -161,8 +162,10 @@ try {
       await checkStandingCombat(run.page, run.native);
       await checkDeveloperMenu(run.page, run.native);
     }
-    if (suite === "all" || suite === "trials")
+    if (suite === "all" || suite === "trials") {
+      await checkTrialHud(run.page, run.native);
       await checkAgilityTrials(run.page, run.native);
+    }
     if (suite === "all" || suite === "mobility") {
       await checkActiveBraking(run.page, run.native);
       await checkAirbornePosing(run.page, run.native);

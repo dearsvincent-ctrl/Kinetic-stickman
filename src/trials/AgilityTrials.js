@@ -210,6 +210,7 @@ export class AgilityTrials {
   }
   step(dt, start, end) {
     if (!this.active) return;
+    const previousState = this.run.state;
     this.run.step(dt, start, end, {
       grounded: gGround(this.game.controller),
       speed: start.distanceTo(end) / dt,
@@ -220,6 +221,8 @@ export class AgilityTrials {
           ? this.game.controller.world.hitStructure.id
           : null,
     });
+    if (previousState === "armed" && this.run.state === "running")
+      this.panel?.presentation.runStarted();
     if (this.run.state === "finished" && !this.resultShown) {
       this.resultShown = true;
       this.panel?.showResults();

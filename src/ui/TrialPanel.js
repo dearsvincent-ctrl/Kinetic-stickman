@@ -1,3 +1,4 @@
+import { TrialHudPresentation } from "./TrialHudPresentation.js";
 import {
   TRIAL_LAYOUTS,
   TRIAL_DEFAULTS,
@@ -38,6 +39,7 @@ export class TrialPanel {
       this.feedback,
     );
     document.querySelector(".arena-heading").after(this.hud);
+    this.presentation = new TrialHudPresentation(this);
     this.dialog = make("dialog", null, "trial-dialog");
     this.dialog.className = "progression-dialog";
     this.dialog.dataset.gameplayUi = "";
@@ -192,7 +194,10 @@ export class TrialPanel {
     if (this.dialog.open) this.dialog.close();
   }
   showResults() {
-    this.open();
+    if (this.presentation.preferences.autoResults) {
+      this.presentation.setCollapsed(false);
+      this.open();
+    }
   }
   renderResults() {
     const t = this.trials,
@@ -288,6 +293,7 @@ export class TrialPanel {
     const t = this.trials,
       r = t.run;
     this.hud.hidden = !t.active;
+    this.presentation.update();
     if (this.wasActive !== t.active) {
       this.wasActive = t.active;
       queueMicrotask(() => this.game.controlLayoutEditor.refresh());

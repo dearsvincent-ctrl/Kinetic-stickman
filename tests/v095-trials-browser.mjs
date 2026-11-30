@@ -228,11 +228,22 @@ export async function checkAgilityTrials(p, native) {
   await start(p);
   await drive(p, native, createTrialCourse(cfg), { maxGates: 2 });
   assert.equal((await trial(p)).ghostVisible, true);
+  if (await p.locator("#trial-hud-tab").isVisible()) {
+    await p.locator("#trial-hud-tab").click();
+    await advance(p, 250);
+  }
   await p.locator("#trial-options").click();
   assert.equal((await trial(p)).state, "interrupted");
   assert.match(await p.locator("#trial-results").textContent(), /INVALID/);
   assert.equal(await p.locator("#trial-ghost").isChecked(), true);
   await p.locator("#trial-close").click();
+  if (await p.locator("#trial-hud-tab").isVisible()) {
+    await p.locator("#trial-hud-tab").click();
+    await advance(p, 250);
+  }
+  if (!(await p.locator("#trial-hud-preferences").evaluate((n) => n.open)))
+    await p.locator("#trial-hud-preferences-title").click();
+  await p.locator("#trial-hud-autoResults").uncheck();
   await p.locator("#trial-options").click();
   await p.locator("#trial-course").selectOption("stop");
   await start(p);
@@ -245,6 +256,18 @@ export async function checkAgilityTrials(p, native) {
     createTrialCourse({ ...cfg, layout: "stop" }),
   );
   assert.equal(stopped.state.valid, true);
+  assert.equal(
+    await p.locator("#trial-dialog").isVisible(),
+    false,
+    "Finish can leave the viewport clear",
+  );
+  assert.ok(await p.locator("#trial-hud-tab").isVisible());
+  await p.locator("#trial-hud-tab").click();
+  await advance(p, 250);
+  if (!(await p.locator("#trial-hud-preferences").evaluate((n) => n.open)))
+    await p.locator("#trial-hud-preferences-title").click();
+  await p.locator("#trial-hud-autoResults").check();
+  await p.locator("#trial-options").click();
   assert.match(await p.locator("#trial-results").textContent(), /VALID FINISH/);
   await p.setViewportSize({ width: 390, height: 844 });
   assert.ok(await p.locator("#trial-dialog-start").isVisible());

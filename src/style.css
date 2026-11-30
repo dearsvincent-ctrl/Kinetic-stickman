@@ -2293,3 +2293,100 @@ h1 {
 #trial-results p {
   margin: 8px 0;
 }
+
+/* Trial presentation is independent of timing. The collapsed panel has no hit area. */
+#trial-hud {
+  --trial-panel-left: max(28px, env(safe-area-inset-left));
+  left: var(--trial-panel-left);
+  transform: translateX(var(--trial-drag-x, 0px));
+  transition: transform 220ms ease;
+  touch-action: pan-y;
+  max-height: calc(100dvh - 116px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#trial-hud.is-collapsed {
+  transform: translateX(calc(-100% - var(--trial-panel-left) - 2px));
+  pointer-events: none;
+}
+#trial-hud.is-swiping {
+  transition: none;
+}
+#trial-hud button,
+#trial-hud summary,
+#trial-hud input {
+  touch-action: pan-y;
+}
+#trial-hud-preferences {
+  flex-basis: 100%;
+}
+#trial-hud-preferences summary {
+  padding: 7px 0;
+  cursor: pointer;
+}
+#trial-hud-preferences label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+#trial-hud-preferences input {
+  width: 20px;
+  height: 20px;
+}
+#trial-hud-preferences small {
+  display: block;
+}
+#trial-hud-tab {
+  position: absolute;
+  z-index: 12;
+  left: max(6px, env(safe-area-inset-left));
+  top: min(108px, calc(100dvh - 56px));
+  width: 32px;
+  height: 48px;
+  padding: 0;
+  color: #e4ece6;
+  background: rgba(29, 51, 44, 0.9);
+  border: 1px solid #75968a;
+  border-radius: 0 8px 8px 0;
+  font-size: 25px;
+  touch-action: manipulation;
+}
+#trial-compact {
+  position: absolute;
+  z-index: 12;
+  transform: translate(-50%, -50%);
+  background: rgba(17, 31, 28, 0.82);
+  color: #e4ece6;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#trial-compact.is-layout-editable {
+  z-index: 43;
+  pointer-events: auto;
+  outline: 2px dashed #cce28d;
+  touch-action: none;
+  cursor: grab;
+}
+#trial-compact.is-layout-dragging {
+  outline-style: solid;
+  background: #304640;
+}
+#trial-hud-tab[hidden],
+#trial-compact[hidden] {
+  display: none;
+}
+@media (max-height: 450px) {
+  #trial-hud {
+    --trial-panel-left: max(18px, env(safe-area-inset-left));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #trial-hud {
+    transition: none;
+  }
+}
