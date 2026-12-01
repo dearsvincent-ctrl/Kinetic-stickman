@@ -14,6 +14,7 @@ export class FollowCamera {
     this.settings = sanitizeCameraSettings(settings);
     this.director = new DynamicCameraDirector(this.settings);
     this.impact = new CameraImpact();
+    this.landingImpact = new CameraImpact();
     this.impactOffset = new Vector3();
     this.impactBasePosition = new Vector3();
     this.distance = 4.8;
@@ -57,8 +58,7 @@ export class FollowCamera {
   }
 
   setFov(fov) {
-    if (!Number.isFinite(fov) || Math.abs(this.camera.fov - fov) < 1e-6)
-      return;
+    if (!Number.isFinite(fov) || Math.abs(this.camera.fov - fov) < 1e-6) return;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
   }
@@ -81,6 +81,7 @@ export class FollowCamera {
 
   recenter(position) {
     this.impact.reset();
+    this.landingImpact.reset();
     this.impactOffset.set(0, 0, 0);
     // Preserve the visible orbit when resetting an autonomous target or speed.
     const yawOffset = wrapAngle(this.renderYaw - this.yaw);
@@ -186,11 +187,16 @@ export class FollowCamera {
       // A wide lens exposes more of its near plane at corners. Keep the old
       // 20 cm clearance at the default lens and cap the conservative envelope.
       const near = Number.isFinite(this.camera.near) ? this.camera.near : 0.1;
-      const aspect = Number.isFinite(this.camera.aspect) ? this.camera.aspect : 1;
+      const aspect = Number.isFinite(this.camera.aspect)
+        ? this.camera.aspect
+        : 1;
       const plane = Math.tan((this.camera.fov * Math.PI) / 360);
       margin = Math.min(
         0.5,
-        Math.max(0.2, near * Math.sqrt(1 + plane * plane * (1 + aspect * aspect))),
+        Math.max(
+          0.2,
+          near * Math.sqrt(1 + plane * plane * (1 + aspect * aspect)),
+        ),
       );
       this.offset.subVectors(this.camera.position, this.target);
       const fullDistance = this.offset.length();
@@ -225,7 +231,9 @@ export class FollowCamera {
     this.camera.position.y = Math.max(0.3, this.camera.position.y);
     this.camera.lookAt(this.target);
     this.impactBasePosition.copy(this.camera.position);
-    this.impactOffset.copy(this.impact.update(dt));
+    this.impactOffset
+      .copy(this.impact.update(dt))
+      .add(this.landingImpact.update(dt));
     if (this.impactOffset.lengthSq() > 0) {
       // Translation uses the normal rendered camera basis. Its rotation and
       // manual/assisted orbit remain untouched, including during manual input.
@@ -244,7 +252,10 @@ export class FollowCamera {
         this.camera.position.copy(this.collisionTarget);
       }
       this.camera.position.y = Math.max(0.3, this.camera.position.y);
-      this.impactOffset.subVectors(this.camera.position, this.impactBasePosition);
+      this.impactOffset.subVectors(
+        this.camera.position,
+        this.impactBasePosition,
+      );
     }
     this.previousPosition.copy(position);
     this.previousSpeed = speed;
@@ -252,6 +263,7 @@ export class FollowCamera {
 
   reset(heading = 0) {
     this.impact.reset();
+    this.landingImpact.reset();
     this.impactOffset.set(0, 0, 0);
     this.takeManualView();
     this.targetYaw = heading;

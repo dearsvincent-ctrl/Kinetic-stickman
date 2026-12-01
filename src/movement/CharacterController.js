@@ -1,3 +1,4 @@
+import { LandingImpact } from "./LandingImpact.js";
 import { advanceGround } from "./GroundLocomotion.js";
 import { agilityResponse } from "./MovementAbilities.js";
 import { MOVEMENT_DEFAULTS } from "./MovementConfig.js";
@@ -83,6 +84,11 @@ export class CharacterController {
     this.dash = this.groundDash;
     this.dashSequence = 0;
     this.jump = new JumpState(this.config.jump);
+    this.landingImpact = new LandingImpact();
+    this.contactVelocity = new Vector3();
+    this.contactPosition = new Vector3();
+    this.contactEnd = new Vector3();
+    this.contactNormal = new Vector3(0, 1, 0);
     this.parkour =
       world.querySurface &&
       world.parkourEnabled !== false &&
@@ -402,11 +408,18 @@ export class CharacterController {
         this.jump.verticalVelocity += assist * step;
         this.jump.height -= 0.5 * assist * step * step;
       }
+      const incomingY = this.jump.verticalVelocity;
+      const incomingHeight = this.jump.height;
+      this.contactVelocity.copy(this.velocity);
       this.jump.advance(step);
+      let touchedDown = wasAirborne && !this.jump.airborne;
       if (wasAirborne && !this.jump.airborne) this.airDashesUsed = 0;
       this.root.position.y = this.jump.height;
       if (this.world.resolveElevation && wasAirborne) {
-        const impact = Math.abs(this.jump.verticalVelocity);
+        const impact = this.jump.airborne
+          ? Math.abs(this.jump.verticalVelocity)
+          : this.jump.landingSpeed;
+        this.contactEnd.copy(this.root.position);
         this.world.resolveElevation(
           this.verticalStart,
           this.root.position,
@@ -419,6 +432,7 @@ export class CharacterController {
         if (this.world.ceilingHit)
           this.jump.verticalVelocity = Math.min(0, this.jump.verticalVelocity);
         if (this.world.floorHit) {
+          touchedDown = true;
           const support = this.world.supportHeight(
             this.root.position,
             this.radius,
@@ -437,6 +451,48 @@ export class CharacterController {
           }
           this.airDashesUsed = 0;
         }
+      }
+      if (touchedDown) {
+        const impactSpeed = Math.sqrt(
+          Math.max(
+            0,
+            incomingY * incomingY +
+              2 *
+                this.jump.config.gravity *
+                (incomingHeight - this.root.position.y),
+          ),
+        );
+        if (this.jump.canActOnGround) this.jump.landingSpeed = impactSpeed;
+        this.contactVelocity.y = -impactSpeed;
+        if (this.world.floorNormal)
+          this.contactNormal.copy(this.world.floorNormal);
+        else this.contactNormal.set(0, 1, 0);
+        this.contactPosition.copy(this.root.position);
+        if (
+          this.world.resolveElevation &&
+          this.contactEnd.y < this.verticalStart.y - 1e-8
+        ) {
+          const fraction = Math.max(
+            0,
+            Math.min(
+              1,
+              (this.verticalStart.y - this.root.position.y) /
+                (this.verticalStart.y - this.contactEnd.y),
+            ),
+          );
+          this.contactPosition.lerpVectors(
+            this.verticalStart,
+            this.contactEnd,
+            fraction,
+          );
+          this.contactPosition.y = this.root.position.y;
+        }
+        this.landingImpact.record(
+          this.contactPosition,
+          this.contactVelocity,
+          this.contactNormal,
+          this.config.abilities.landingStability,
+        );
       }
       this.syncSupport();
       if (this.world.supportHeight && this.jump.airborne)
@@ -656,6 +712,7 @@ export class CharacterController {
   }
 
   stop() {
+    this.landingImpact.reset();
     this.brakingRequested = false;
     this.braking.engaged = this.braking.active = this.braking.requested = false;
     this.motionDriver = null;

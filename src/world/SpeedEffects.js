@@ -379,7 +379,16 @@ export class SpeedEffects {
     return this._seed / 4294967296;
   }
 
-  _emitDust(x, y, z, dx, dz, force, radial = false) {
+  _emitDust(
+    x,
+    y,
+    z,
+    dx,
+    dz,
+    force,
+    radial = false,
+    intensity = this.settings.dustIntensity,
+  ) {
     const p = this.dust[this._dustCursor];
     this._dustCursor = (this._dustCursor + 1) % SPEED_EFFECT_LIMITS.dust;
     const angle = this._random() * TAU;
@@ -401,12 +410,36 @@ export class SpeedEffects {
       Math.sin(angle) * drift * (radial ? 1.8 : 0.45) -
       dz * (radial ? 0.05 : drift * 0.5);
     p.size = (0.22 + this._random() * 0.2) * (0.65 + force * 0.45);
-    p.opacity = Math.min(
-      0.42,
-      (0.1 + force * 0.075) * this.settings.dustIntensity,
-    );
+    p.opacity = Math.min(0.42, (0.1 + force * 0.075) * intensity);
     this._dustEmissions++;
     return p;
+  }
+
+  emitLandingDust(event, force, intensity, directional, amount = null) {
+    const count = Math.min(
+      32,
+      amount ?? Math.ceil((2 + force * 6) * intensity),
+    );
+    const speed = Math.max(0.001, event.horizontalSpeed);
+    const dx = event.tangent.x / speed,
+      dz = event.tangent.z / speed;
+    for (let i = 0; i < count; i++) {
+      const p = this._emitDust(
+        event.position.x,
+        event.position.y,
+        event.position.z,
+        dx * directional,
+        dz * directional,
+        Math.min(5, force),
+        directional < 0.2,
+        intensity,
+      );
+      p.vx -= dx * directional * Math.min(9, force * 2);
+      p.vz -= dz * directional * Math.min(9, force * 2);
+      p.life = 0.35 + Math.min(0.6, force * 0.12);
+      p.size *= 1 + Math.min(1, force * 0.3);
+    }
+    return count;
   }
 
   _groundBurst(x, y, z, force, amount) {
@@ -571,7 +604,7 @@ export class SpeedEffects {
         -this._previousVY,
         finite(context.landingSpeed),
       );
-      if (landing >= 5)
+      if (!context.landingHandled && landing >= 5)
         this._groundBurst(
           x,
           floor,

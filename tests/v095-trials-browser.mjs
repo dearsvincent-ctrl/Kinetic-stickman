@@ -130,7 +130,7 @@ export async function checkAgilityTrials(p, native) {
     waitUntil: "networkidle",
   });
   await advance(p, 150);
-  assert.equal(await p.locator(".version b").textContent(), "0.9.5");
+  assert.equal(await p.locator(".version b").textContent(), "0.9.6");
   const original = await p.evaluate(
     (k) => localStorage.getItem(k),
     PROGRESSION_KEY,

@@ -50,7 +50,15 @@ export class JumpAnimator {
     return this.active;
   }
 
-  update(dt, jump, feet, velocity, combatWeight, blocking) {
+  update(
+    dt,
+    jump,
+    feet,
+    velocity,
+    combatWeight,
+    blocking,
+    dynamicLanding = false,
+  ) {
     const phase = jump?.phase ?? "grounded";
     const active = phase !== "grounded";
     const root = this.character.root;
@@ -255,6 +263,7 @@ export class JumpAnimator {
           this.style.landingDepth *
           impact *
           (1 - this.runningLanding * 0.28);
+      if (dynamicLanding) this.hipY = 0.955;
       this.pitch = travelPitch - this.compression * this.style.landingLean;
       this.freeArmX = 0.3 + this.compression * 0.35;
       this.freeElbow = 0.85;
@@ -324,7 +333,7 @@ export class JumpAnimator {
     }
   }
 
-  apply(pose) {
+  apply(pose, lowerOnly = false) {
     const weight = this.weight;
     if (weight > 0) {
       pose.hipY = MathUtils.lerp(pose.hipY, this.hipY, weight);
@@ -337,7 +346,7 @@ export class JumpAnimator {
       );
       pose.hipRoll *= 1 - weight;
     }
-    const upper = this.upperWeight;
+    const upper = lowerOnly ? 0 : this.upperWeight;
     if (upper <= 0) return;
     pose.spinePitch = MathUtils.lerp(pose.spinePitch, this.pitch, upper);
     pose.spineYaw = MathUtils.lerp(pose.spineYaw, -this.twist, upper);

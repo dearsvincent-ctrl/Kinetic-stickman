@@ -1,3 +1,4 @@
+import { LandingAnimator } from "./LandingAnimator.js";
 import { sanitizeAnimationSettings } from "../sandbox/AnimationSettings.js";
 import { AerodynamicAnimator } from "./AerodynamicAnimator.js";
 import { BrakingAnimator } from "./BrakingAnimator.js";
@@ -68,6 +69,7 @@ export class CharacterAnimator {
     this.dashAnimation = new DashAnimator(character, this.style.groundDash);
     this.attackAnimation = new AttackAnimator(this.style.punch);
     this.jumpAnimation = new JumpAnimator(character, this.style.jump);
+    this.landingAnimation = new LandingAnimator(character);
     // The player enables this via presentation preferences; NPC gait owners
     // retain their authored flight poses unless explicitly configured.
     this.aerodynamics = new AerodynamicAnimator(character, { enabled: false });
@@ -152,7 +154,9 @@ export class CharacterAnimator {
     this.character.floorHeight = this.groundHeight;
     this.fastFootHandoff =
       this.locomotion.adaptiveRunning &&
-      (!jump || jump.phase === "grounded") &&
+      (!jump ||
+        jump.phase === "grounded" ||
+        (this.landingAnimation.enabled && jump.phase === "landing")) &&
       !dash?.active &&
       !parkour?.attached &&
       !freeflow?.active &&
@@ -339,6 +343,18 @@ export class CharacterAnimator {
       this.velocity,
       this.combatWeight,
       blocking,
+      this.landingAnimation.enabled,
+    );
+    this.landingAnimation.plan(
+      dt,
+      movement?.landingImpact,
+      jump,
+      movement,
+      combat,
+      blocking,
+      braking,
+      parkour,
+      freeflow,
     );
     this.airContext.rotation = rotation;
     this.airContext.dash = dash;
@@ -436,7 +452,11 @@ export class CharacterAnimator {
       combat?.currentTechnique?.animation === "punch" &&
       combat?.attack.context?.environment === "air";
     if (!aerialPunch) this.attackAnimation.apply(this.pose);
-    this.jumpAnimation.apply(this.pose);
+    this.jumpAnimation.apply(
+      this.pose,
+      this.landingAnimation.enabled && jump?.canActOnGround,
+    );
+    this.landingAnimation.apply(this.pose);
     this.aerodynamics.apply(this.pose, this.jumpAnimation);
     this.aerialDashAnimation.apply(this.pose);
     this.aerialAttackAnimation.apply(this.pose);
@@ -493,7 +513,10 @@ export class CharacterAnimator {
         Math.sqrt(Math.max(0.01, safeReach * safeReach - dx * dx - dz * dz));
       lowerBy = Math.max(lowerBy, this.hipWorld.y - maximumY);
     }
-    j.hips.position.y = Math.max(0.68, j.hips.position.y - lowerBy);
+    j.hips.position.y = Math.max(
+      this.landingAnimation.compression > 0.01 ? 0.5 : 0.68,
+      j.hips.position.y - lowerBy,
+    );
     for (const foot of this.footList) {
       if (
         foot.target.y >

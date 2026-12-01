@@ -1,3 +1,4 @@
+import { checkDynamicLanding } from "./v096-landing-browser.mjs";
 import { checkTrialHud } from "./trial-hud-browser.mjs";
 import { checkAgilityTrials } from "./v095-trials-browser.mjs";
 import { checkSuperhumanRunning } from "./v0941-running-browser.mjs";
@@ -170,6 +171,7 @@ try {
       await checkActiveBraking(run.page, run.native);
       await checkAirbornePosing(run.page, run.native);
       await checkSuperhumanRunning(run.page, run.native);
+      await checkDynamicLanding(run.page, run.native);
     }
     if (suite === "all" || suite === "progression") {
       // Character saves are an independent persistence domain. A fresh browser

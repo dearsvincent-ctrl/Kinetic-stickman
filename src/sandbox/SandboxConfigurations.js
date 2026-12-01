@@ -1,4 +1,8 @@
 import {
+  LANDING_DEFAULTS,
+  sanitizeLandingSettings,
+} from "./LandingSettings.js";
+import {
   TRIAL_DEFAULTS,
   sanitizeTrialSettings,
 } from "../trials/TrialSettings.js";
@@ -50,6 +54,7 @@ export const CONFIG_DEFAULTS = Object.freeze({
   freeflow: FREEFLOW_DEFAULTS,
   animation: ANIMATION_DEFAULTS,
   airborne: AIRBORNE_DEFAULTS,
+  landing: LANDING_DEFAULTS,
 });
 /** Missing v1 fields gain safe current defaults. Unknown future versions fail
  * before applying anything. UI layout/locks/favourites are never part of a build. */
@@ -69,6 +74,7 @@ export function normalizeConfiguration(snapshot) {
     freeflow: sanitizeFreeflowSettings,
     animation: sanitizeAnimationSettings,
     airborne: sanitizeAirborneSettings,
+    landing: sanitizeLandingSettings,
   }))
     values[key] = fn(record(v[key]) ? v[key] : {});
   values.profiles = Object.fromEntries(

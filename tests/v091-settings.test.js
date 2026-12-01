@@ -213,6 +213,7 @@ async function adapterFixture() {
   game.combatPolishPanel = {
     animation: v.animation,
     airborne: v.airborne,
+    landing: v.landing,
     sections: new Map(),
   };
   for (const [family, id] of [
@@ -221,6 +222,7 @@ async function adapterFixture() {
     ["freeflow", "freeflow-combat"],
     ["animation", "animation-polish"],
     ["airborne", "airborne-animation"],
+    ["landing", "landing-impact"],
   ])
     game.combatPolishPanel.sections.set(id, {
       commit(x) {

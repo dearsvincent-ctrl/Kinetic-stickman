@@ -1,4 +1,11 @@
 import {
+  LANDING_DEFAULTS,
+  LANDING_PARAMETERS,
+  LANDING_TOGGLES,
+  sanitizeLandingSettings,
+  saveLandingSettings,
+} from "../sandbox/LandingSettings.js";
+import {
   AIRBORNE_DEFAULTS,
   AIRBORNE_PARAMETERS,
   saveAirborneSettings,
@@ -35,6 +42,8 @@ export class CombatPolishPanel {
     animator,
     animation,
     airborne,
+    landing,
+    landingEffects,
     storage,
     battle,
   }) {
@@ -43,6 +52,9 @@ export class CombatPolishPanel {
     this.effects = effects;
     this.freeflow = freeflow;
     this.animator = animator;
+    this.landing = sanitizeLandingSettings(landing);
+    animator.landingAnimation?.configure(this.landing);
+    landingEffects?.configure(this.landing);
     this.airborne = sanitizeAirborneSettings(airborne);
     animator.aerodynamics.configure(this.airborne);
     this.animation = sanitizeAnimationSettings(animation);
@@ -50,6 +62,21 @@ export class CombatPolishPanel {
     animator.locomotion.aggression = this.animation.sprintAggression;
     if (new URLSearchParams(globalThis.location?.search).get("sandbox") !== "1")
       return;
+    this.addSection({
+      id: "landing-impact",
+      title: "Landing & Impact",
+      parameters: LANDING_PARAMETERS,
+      note: "Presentation only: measured normal impact velocity, tangential momentum, impact angle and landing stability drive compression and effects. These sliders do not change physics, progression, jump eligibility or trial rules. Settings save independently and in named configurations.",
+      toggles: LANDING_TOGGLES,
+      get: () => this.landing,
+      apply: (values) => {
+        this.landing = sanitizeLandingSettings(values);
+        animator.landingAnimation?.configure(this.landing);
+        landingEffects?.configure(this.landing);
+      },
+      defaults: LANDING_DEFAULTS,
+      save: saveLandingSettings,
+    });
     if (battle)
       this.addSection({
         id: "enemy-reactions",

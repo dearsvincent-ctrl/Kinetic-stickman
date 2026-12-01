@@ -1,3 +1,5 @@
+import { LandingEffects } from "../world/LandingEffects.js";
+import { loadLandingSettings } from "../sandbox/LandingSettings.js";
 import { AgilityTrials } from "../trials/AgilityTrials.js";
 import { TrialPanel } from "../ui/TrialPanel.js";
 import { RunningLimbTrails } from "../character/RunningLimbTrails.js";
@@ -350,6 +352,11 @@ export class Game {
         if (mode === this.battle.mode) this.followCamera.configure(settings);
       },
     });
+    this.landingEffects = new LandingEffects(
+      this.speedEffects,
+      this.followCamera.landingImpact,
+    );
+    this.scene.add(this.landingEffects.group);
     this.combatPolishPanel = new CombatPolishPanel({
       effects: this.speedEffects,
       battle: this.battle,
@@ -357,6 +364,8 @@ export class Game {
       animator: this.animator,
       animation: this.animationPreferences,
       airborne: loadAirborneSettings(cameraStorage) ?? undefined,
+      landing: loadLandingSettings(cameraStorage) ?? undefined,
+      landingEffects: this.landingEffects,
       storage: cameraStorage,
     });
     this.runningDiagnosticNode = document.querySelector(
@@ -548,6 +557,8 @@ export class Game {
     this.momentumRecovery.reset();
     this.streaks.reset();
     this.speedEffects?.reset();
+    this.landingEffects?.reset();
+    this.animator.landingAnimation?.reset();
     this.lastBoomSequence = 0;
     this.freeflow?.reset();
     this.speedImpact?.reset();
@@ -721,6 +732,7 @@ export class Game {
     context.brakingDeceleration = this.controller.braking?.deceleration ?? 0;
     context.verticalVelocity = context.velocity.y;
     context.landingSpeed = jump.phase === "landing" ? jump.landingSpeed : 0;
+    context.landingHandled = true;
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? "left" : "right",
         foot = this.effectFeet[i];
@@ -731,6 +743,11 @@ export class Game {
         foot.position.y <= context.floorHeight + 0.24;
     }
     this.speedEffects.update(dt, context);
+    this.landingEffects?.update(
+      dt,
+      this.controller.landingImpact,
+      this.controller,
+    );
     const fx = this.speedEffects.config ?? {};
     this.configureSpeedFeedback?.(fx);
     const boom = this.speedEffects.lastBoom;
@@ -785,6 +802,11 @@ export class Game {
         }
       }
     }
+    out.landing = this.animator.landingAnimation.diagnostics;
+    out.landing.hipY = this.character.joints.hips.position.y;
+    out.landingImpact = this.controller.landingImpact;
+    out.landingEffects = this.landingEffects?.diagnostics;
+    out.landingSettings = this.combatPolishPanel.landing;
     const fx = this.speedEffects;
     Object.assign(out.effects, {
       dustEmissions: fx.dustEmissions,
@@ -801,6 +823,8 @@ export class Game {
     out.freeflow.config = this.freeflow.config;
     this.speedImpact.snapshot(out.impacts);
     this.followCamera.impact.snapshot(out.cameraImpact);
+    out.landingCamera ??= {};
+    this.followCamera.landingImpact.snapshot(out.landingCamera);
     const t = this.combat.currentTechnique,
       attack = this.combat.attack;
     Object.assign(out.strike, {

@@ -1,4 +1,10 @@
 import {
+  LANDING_DEFAULTS,
+  LANDING_PARAMETERS,
+  LANDING_TOGGLES,
+  LANDING_SETTINGS_KEY,
+} from "./LandingSettings.js";
+import {
   TRIAL_PARAMETERS,
   TRIAL_DEFAULTS,
   TRIAL_SETTINGS_KEY,
@@ -218,6 +224,24 @@ family(
   "combat",
   FREEFLOW_SETTINGS_KEY,
 );
+family(
+  "landing-impact",
+  "landing",
+  LANDING_PARAMETERS,
+  LANDING_DEFAULTS,
+  "visuals",
+  LANDING_SETTINGS_KEY,
+);
+for (const [key, label] of LANDING_TOGGLES)
+  toggle(
+    "landing-impact-" + key,
+    "landing",
+    key,
+    label,
+    LANDING_DEFAULTS[key],
+    "visuals",
+    LANDING_SETTINGS_KEY,
+  );
 family(
   "airborne-animation",
   "airborne",

@@ -38,6 +38,7 @@ const SOURCE_CATEGORIES = {
   "speed-effects": "visuals",
   "animation-polish": "visuals",
   "airborne-animation": "visuals",
+  "landing-impact": "visuals",
   "progression-testing": "movement",
   "progression-balancing": "movement",
 };
