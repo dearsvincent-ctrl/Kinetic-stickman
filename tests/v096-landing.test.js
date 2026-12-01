@@ -29,6 +29,14 @@ import {
 import { normalizeConfiguration } from "../src/sandbox/SandboxConfigurations.js";
 import { SETTING_CATALOG } from "../src/sandbox/SettingsRegistry.js";
 import { trialCompatibility } from "../src/trials/TrialRecords.js";
+import { AcrobaticPresenter } from "../src/character/AcrobaticPresenter.js";
+import { BodyRotation } from "../src/movement/BodyRotation.js";
+import { CombatController } from "../src/combat/CombatController.js";
+import { createAdaptiveTechniques } from "../src/combat/AdaptiveTechniques.js";
+import {
+  sampleLocalStrike,
+  worldStrike,
+} from "../src/combat/TechniqueGeometry.js";
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const input = (x = 0, y = 0, braking = false) => ({
   move: { x, y },
@@ -610,4 +618,103 @@ test("v096 cosmetic landing configuration cannot split compatible Agility Trials
     }),
     before,
   );
+});
+
+test("v096 deep absorption yields to both striking limbs without shortening visible contact or delaying input", () => {
+  for (const hz of [30, 60, 144])
+    for (const action of ["punch", "kick"])
+      for (const side of ["left", "right"])
+        for (const responsiveness of [4, 18, 40])
+          for (const compression of [1, 2])
+            for (const delay of [0, 0.1, 0.25]) {
+              const f = actor({ height: 0 }),
+                rotation = new BodyRotation(),
+                presenter = new AcrobaticPresenter(f.rig, f.a),
+                combat = new CombatController({
+                  techniques: createAdaptiveTechniques(),
+                  selectTechnique: (context, definitions) => ({
+                    ...[...definitions.values()].find(
+                      (t) =>
+                        t.action === context.action &&
+                        t.environments.includes("ground"),
+                    ),
+                    side,
+                  }),
+                }),
+                local = new Vector3(),
+                contact = new Vector3(),
+                endpoint = new Vector3(),
+                root = f.rig.root.position.clone();
+              f.a.landingAnimation.configure({
+                compression,
+                sensitivity: 3,
+                responsiveness,
+              });
+              f.c.jump.land(0, 120);
+              f.c.landingImpact.record(
+                root,
+                new Vector3(0, -120, 0),
+                new Vector3(0, 1, 0),
+              );
+              rotation.reset(0);
+              let requested = false,
+                contacts = 0;
+              for (let i = 0; i < hz; i++) {
+                if (!requested && i / hz >= delay) {
+                  assert.ok(
+                    combat.requestAttack({
+                      action,
+                      environment: "ground",
+                      canAttack: true,
+                      speed: 0,
+                    }),
+                  );
+                  assert.ok(
+                    combat.attack.active,
+                    "Landing must not defer the manual attack",
+                  );
+                  requested = true;
+                }
+                f.c.jump.advance(1 / hz);
+                rotation.update(1 / hz, f.c, input(), 0);
+                combat.update(1 / hz);
+                presenter.begin(combat, f.c);
+                f.a.update(1 / hz, {
+                  speed: 0,
+                  jump: f.c.jump,
+                  movement: f.c,
+                  combat,
+                });
+                presenter.apply(1 / hz, rotation, combat, f.c);
+                assert.deepEqual(f.rig.root.position, root);
+                if (combat.attack.active && combat.attack.phase === "impact") {
+                  const t = combat.currentTechnique;
+                  sampleLocalStrike(
+                    local,
+                    t,
+                    combat.attack.elapsed,
+                    combat.attack.context,
+                  );
+                  worldStrike(
+                    contact,
+                    local,
+                    root,
+                    rotation.orientation,
+                    rotation.lift,
+                  );
+                  f.rig.joints[
+                    side + (action === "punch" ? "Hand" : "Ankle")
+                  ].getWorldPosition(endpoint);
+                  assert.ok(
+                    endpoint.distanceTo(contact) < 0.015,
+                    `${action}/${side} at ${hz}Hz compression ${compression} delay ${delay}: ${endpoint.distanceTo(contact)}m contact error`,
+                  );
+                  contacts++;
+                }
+              }
+              assert.ok(
+                contacts > 0,
+                "The actual strike contact window must be exercised",
+              );
+            }
 });

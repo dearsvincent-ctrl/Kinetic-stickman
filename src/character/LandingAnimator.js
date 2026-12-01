@@ -104,11 +104,15 @@ export class LandingAnimator {
       p = this.elapsed / duration;
     const envelope =
       p < 0.22 ? smooth(p / 0.22) : 1 - smooth((p - 0.22) / 0.78);
+    // A kick's authored pelvis height is part of its reachable strike path.
+    // Fade absorption out during its wind-up rather than shortening the leg's
+    // visible contact or stretching it beyond the two-bone IK limit.
     const interrupted =
       jump?.airborne ||
       jump?.phase === "takeoff" ||
       parkour?.attached ||
-      freeflow?.active;
+      freeflow?.active ||
+      (combat?.attack?.active && combat?.currentTechnique?.action === "kick");
     const target = interrupted ? 0 : Math.max(0, envelope);
     this.weight = MathUtils.damp(
       this.weight,
