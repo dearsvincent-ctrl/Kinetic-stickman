@@ -2238,7 +2238,7 @@ h1 {
   margin: 12px 0;
 }
 #trial-dialog select {
-  max-width: 100%;
+  max-width: calc(100% - 8px);
 }
 @media (max-height: 450px) {
   #trial-hud {
@@ -2389,4 +2389,93 @@ h1 {
   #trial-hud {
     transition: none;
   }
+}
+
+/* Ghost library stays inside the existing retractable, modal trial UI. */
+#ghost-library {
+  border-top: 1px solid #567569;
+  margin-top: 14px;
+  padding-top: 8px;
+}
+#ghost-library input[type="text"] {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 7px;
+  color: inherit;
+  background: #1b302b;
+  border: 1px solid #75968a;
+  border-radius: 5px;
+  touch-action: pan-y;
+  user-select: text;
+}
+#ghost-library select,
+#ghost-library input[type="text"] {
+  max-width: calc(100% - 8px);
+  min-width: 0;
+}
+#ghost-library-details {
+  margin-top: 10px;
+}
+#ghost-library-details > summary {
+  min-height: 42px;
+  display: list-item;
+  padding: 9px 4px;
+}
+.ghost-entry {
+  border: 1px solid #567569;
+  border-radius: 7px;
+  padding: 9px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.ghost-entry strong {
+  display: block;
+}
+.ghost-entry p,
+#ghost-storage,
+#ghost-notice {
+  font-size: 12px;
+  line-height: 1.45;
+}
+#ghost-notice {
+  color: #edc5a1;
+}
+#ghost-toast {
+  position: absolute;
+  z-index: 24;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: 75vw;
+  border: 1px solid #86b7a6;
+  border-radius: 6px;
+  background: #152e28e8;
+  color: #c3f7df;
+  font-size: 12px;
+  padding: 8px 12px;
+  pointer-events: none;
+}
+#ghost-toast[hidden] {
+  display: none;
+}
+#trial-race-status {
+  display: block;
+  max-width: 100%;
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: #b6d5c9;
+}
+#trial-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 2;
+}
+
+#ghost-library {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

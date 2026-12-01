@@ -1,3 +1,8 @@
+import { checkGhostHudAndRetries } from "./v097-hud-browser.mjs";
+import {
+  checkGhostLibrary,
+  checkGhostLibraryShortcut,
+} from "./v097-ghosts-browser.mjs";
 import { checkDynamicLanding } from "./v096-landing-browser.mjs";
 import { checkTrialHud } from "./trial-hud-browser.mjs";
 import { checkAgilityTrials } from "./v095-trials-browser.mjs";
@@ -166,6 +171,9 @@ try {
     if (suite === "all" || suite === "trials") {
       await checkTrialHud(run.page, run.native);
       await checkAgilityTrials(run.page, run.native);
+      await checkGhostLibrary(run.page, run.native);
+      await checkGhostLibraryShortcut(run.page);
+      await checkGhostHudAndRetries(run.page, run.native);
     }
     if (suite === "all" || suite === "mobility") {
       await checkActiveBraking(run.page, run.native);

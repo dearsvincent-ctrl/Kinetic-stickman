@@ -1,3 +1,4 @@
+import { GhostLibraryPanel } from "./GhostLibraryPanel.js";
 import { TrialHudPresentation } from "./TrialHudPresentation.js";
 import {
   TRIAL_LAYOUTS,
@@ -30,16 +31,21 @@ export class TrialPanel {
     this.live = make("span", null, "trial-live");
     this.metrics = make("span", null, "trial-metrics");
     this.feedback = make("span", null, "trial-feedback");
+    this.raceStatus = make("span", null, "trial-race-status");
     this.feedback.setAttribute("role", "status");
     this.hud.append(
       this.live,
       button("START / RETRY", "trial-start", () => trials.start()),
-      button("Courses & results", "trial-options", () => this.open()),
+      button("Courses / Ghosts", "trial-options", () => this.open()),
       this.metrics,
       this.feedback,
     );
     document.querySelector(".arena-heading").after(this.hud);
     this.presentation = new TrialHudPresentation(this);
+    this.presentation.options.append(
+      this.raceStatus,
+      button("Ghost Library", "trial-ghost-library", () => this.showLibrary()),
+    );
     this.dialog = make("dialog", null, "trial-dialog");
     this.dialog.className = "progression-dialog";
     this.dialog.dataset.gameplayUi = "";
@@ -64,7 +70,7 @@ export class TrialPanel {
     );
     this.rules = make(
       "p",
-      "3-second countdown → cross START. Pass numbered windows in order, on the marked side and height. Wrong/missed gates invalidate the run; contact adds configured seconds. Stop zones require a grounded low-speed hold. Menus, focus loss or a >150ms frame gap invalidate active attempts. No trial XP or rewards.",
+      "3-second countdown → cross START. Pass numbered windows in order, on the marked side and height. Wrong/missed gates invalidate the run; contact adds configured seconds. Stop zones require a grounded low-speed hold. Menus pause the trial clock and ghost together. Changing movement/course rules, focus loss outside menus, or a >150ms gameplay frame gap interrupts active attempts. No trial XP or rewards.",
       "trial-rules",
     );
     this.details = make("p", null, "trial-course-info");
@@ -72,7 +78,10 @@ export class TrialPanel {
     this.compare = make("section", null, "trial-comparison");
     this.ghost = make("input", null, "trial-ghost");
     this.ghost.type = "checkbox";
-    this.ghostLabel = make("label", " Show compatible personal-best ghost");
+    this.ghostLabel = make(
+      "label",
+      " Show ghost playback (automatic or selected)",
+    );
     this.ghostLabel.prepend(this.ghost);
     this.ghost.addEventListener("change", () =>
       trials.configure({ ghost: this.ghost.checked }),
@@ -91,12 +100,15 @@ export class TrialPanel {
       button("Reset this compatible personal best", "trial-reset-best", () => {
         if (
           window.confirm(
-            "Delete this course/build/rules personal best and its ghost? Other records and saves remain.",
+            "Reset only this course/rules automatic personal best? Saved ghosts, latest run and other records remain.",
           )
         ) {
           const key = trials.run.key ?? trials.compatibilityKey();
-          trials.records.reset(key);
-          this.refresh();
+          trials.ghosts
+            .resetBest(key)
+            .then(() => trials.refreshOpponent())
+            .then(() => this.refresh())
+            .catch(() => this.refresh());
         }
       }),
       button("Compare / change character build", "trial-character", () => {
@@ -127,6 +139,14 @@ export class TrialPanel {
     });
     this.dialog.addEventListener("keydown", (e) => e.stopPropagation());
     document.body.append(this.dialog);
+    this.ghostLibrary = new GhostLibraryPanel(this);
+    this.dialog
+      .querySelector("#trial-dialog-start")
+      .after(
+        button("Ghost racing & library", "trial-open-library", () =>
+          this.showLibrary(),
+        ),
+      );
     this.refresh();
     if (g.physicsSandbox.enabled) {
       g.combatPolishPanel.addSection({
@@ -170,7 +190,7 @@ export class TrialPanel {
     this.game.combatPolishPanel.sections.get("agility-trials")?.refresh();
     const t = this.trials;
     this.select.value = t.settings.layout;
-    this.ghost.checked = t.settings.ghost;
+    this.ghost.checked = t.ghosts.state.mode !== "disabled";
     this.details.textContent = `${t.course.gates.length} gates · ${Math.round(t.course.gates.reduce((sum, a, i, arr) => sum + Math.hypot(a.x - (arr[i - 1]?.x ?? t.course.start.x), a.z - (arr[i - 1]?.z ?? t.course.start.z)), 0))} m gate route · ${t.settings.contactPenalty}s/contact · ${t.settings.missPenalty}s/miss (invalid). ${this.game.characterIdentity}`;
     document.querySelector("#trials-layout") &&
       (document.querySelector("#trials-layout").value = t.settings.layout);
@@ -179,16 +199,26 @@ export class TrialPanel {
       if (n) n.checked = t.settings[key];
     }
     this.renderResults();
+    this.ghostLibrary?.render();
+  }
+  notifyBest(time) {
+    this.ghostLibrary.notifyBest(time);
   }
   open() {
     this.game.physicsSandbox.setOpen(false);
-    this.trials.interrupt("Trial menu opened");
     this.game.trialsPanelOpen = true;
     this.game.clearMotion();
     this.game.input.setEnabled(false);
     this.refresh();
     this.dialog.showModal();
+    this.update();
     this.dialog.scrollTop = 0;
+  }
+  showLibrary() {
+    this.presentation.options.open = false;
+    if (!this.dialog.open) this.open();
+    this.ghostLibrary.details.open = true;
+    this.ghostLibrary.root.scrollIntoView({ block: "start" });
   }
   closeResults() {
     if (this.dialog.open) this.dialog.close();
@@ -241,10 +271,13 @@ export class TrialPanel {
       make("h3", "Local attempt comparison"),
       make(
         "p",
-        "Compare equal invested-point budgets with the same course/rules. Build differences are shown; different keys are not shared personal bests. Use Character → fresh, clone or saved build. Character reset and redistribution stay in that interface.",
+        "Compare equal invested-point budgets with the same course/rules. Builds share the same automatic course best; each recording keeps its original build. Use Character → fresh, clone or saved build. Character reset and redistribution stay in that interface.",
       ),
     );
-    const rows = t.records.history
+    const rows = [
+      ...(t.records.storeReplays === false ? t.records.legacyHistory : []),
+      ...t.records.history,
+    ]
       .filter((r) => r.course?.id === t.course.id)
       .slice(-8)
       .reverse();
@@ -272,16 +305,16 @@ export class TrialPanel {
       );
       this.compare.append(d);
     }
-    const best = t.records.best(t.run.key ?? t.compatibilityKey());
+    const best = t.ghosts.best(t.run.key ?? t.compatibilityKey());
     this.compare.append(
       make(
         "p",
         best
-          ? `Compatible best ${best.result.score.toFixed(3)}s · ${best.replay.length} transform samples`
+          ? `Compatible best ${best.time.toFixed(3)}s · ${best.sampleCount ?? "legacy"} trajectory samples`
           : "No compatible personal best yet.",
       ),
     );
-    if (!t.records.saved)
+    if (!t.ghosts.database.persistent)
       this.compare.append(
         make(
           "p",
@@ -301,6 +334,12 @@ export class TrialPanel {
     if (!t.active) return;
     this.live.textContent = `${r.state === "countdown" ? Math.ceil(r.countdownRemaining) : r.state.toUpperCase()} · ${r.elapsed.toFixed(2)}s · ${r.index}/${t.course.gates.length}`;
     this.feedback.textContent = r.feedback;
+    const best = t.ghosts.best(t.compatibilityKey()),
+      latest = t.ghosts.latest(),
+      opponentName = t.opponent?.entryId
+        ? (t.ghosts.saved.get(t.opponent.entryId)?.name ?? t.opponent.name)
+        : t.opponent?.name;
+    this.raceStatus.textContent = `${t.ghosts.state.mode.toUpperCase()} · best ${best ? best.time.toFixed(3) + "s" : "—"} · latest ${latest ? latest.time.toFixed(3) + "s" : "—"}${t.opponent ? " · " + opponentName : ""}`;
     this.metrics.textContent = `${r.valid ? "VALID" : "INVALID"} · avg ${r.groundTime ? (r.groundDistance / r.groundTime).toFixed(1) : "0.0"} / peak ${r.peak.toFixed(1)} m/s · contacts ${r.contacts} · missed ${r.missed}`;
     this.hud.dataset.state = r.state;
     this.hud.dataset.trial = JSON.stringify({
@@ -315,6 +354,28 @@ export class TrialPanel {
       peak: r.peak,
       stopProgress: r.stopProgress,
       ghostVisible: t.view.ghost.root.visible,
+      ghostMode: t.ghosts.state.mode,
+      ghostOpponent: t.opponent
+        ? {
+            id: t.opponent.recording.meta.id,
+            entryId: t.opponent.entryId,
+            name: opponentName,
+            time: t.opponent.recording.meta.time,
+            origin: t.opponent.recording.meta.origin,
+            duration: t.opponent.recording.meta.duration,
+          }
+        : null,
+      ghostTime: t.view.playback.time,
+      ghostQuaternion: t.view.ghost.root.quaternion.toArray(),
+      ghostHip: t.view.ghost.joints.hips.position.toArray(),
+      ghostLeg: t.view.ghost.joints.leftHip.quaternion.toArray(),
+      ghostPosition: t.view.ghost.root.position.toArray(),
+      ghostFinished: t.view.playback.finished,
+      bestTime: t.ghosts.best(t.compatibilityKey())?.time ?? null,
+      latestTime: t.ghosts.latest()?.time ?? null,
+      ghostSaved: t.ghosts.saved.size,
+      ghostUsage: t.ghosts.usage().bytes,
+      ghostStatus: t.ghosts.message,
     });
     if (t.settings.diagnostics)
       this.feedback.textContent += ` · ground ${r.groundTime ? r.groundDistance / r.groundTime : 0} m/s · contacts ${r.contacts}`;

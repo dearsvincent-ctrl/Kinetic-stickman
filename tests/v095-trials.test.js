@@ -226,7 +226,7 @@ test("v095 interruptions retain invalid history and require a fresh countdown; n
   assert.equal(r.contacts, 0);
   assert.equal(r.elapsed, 0);
 });
-test("v095 personal best domains/configs/builds are isolated and ghost is interpolated without physics writes", () => {
+test("v097 course bests are build-independent and legacy ghost interpolation never writes physics", () => {
   const s = storage(),
     records = new TrialRecords(s),
     c = createTrialCourse(),
@@ -245,7 +245,7 @@ test("v095 personal best domains/configs/builds are isolated and ghost is interp
     loaded.best(
       trialCompatibility(c, { ...build, domain: "sandbox-assisted" }),
     ),
-    null,
+    loaded.best(key),
   );
   assert.equal(
     trialCompatibility(c, build),
@@ -254,7 +254,7 @@ test("v095 personal best domains/configs/builds are isolated and ghost is interp
       build,
     ),
   );
-  assert.notEqual(
+  assert.equal(
     trialCompatibility(c, { ...build, attributes: { runningSpeed: 2 } }),
     key,
   );

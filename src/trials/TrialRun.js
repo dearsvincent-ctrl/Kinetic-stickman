@@ -18,9 +18,11 @@ export class TrialRun {
     this.valid = true;
     this.feedback = "";
     this.groundDistance = 0;
+    this.totalDistance = 0;
     this.groundTime = 0;
     this.peak = 0;
     this.segments = [];
+    this.checkpointTimes = [];
     this.segmentDistance = 0;
     this.segmentTime = 0;
     this.contacting = new Set();
@@ -31,9 +33,11 @@ export class TrialRun {
     this.sampleInterval = 0.1;
     this.nextSample = 0;
     this.result = null;
+    this.newBest = false;
     this.startClock = 0;
   }
   ready() {
+    this.recorder = null;
     this.state = "ready";
     this.resetMetrics();
     this.key = null;
@@ -86,11 +90,13 @@ export class TrialRun {
       missed: this.missed,
       checkpoints: this.index,
       total: this.course.gates.length,
+      averageVelocity: this.elapsed ? this.totalDistance / this.elapsed : 0,
       averageGroundSpeed: this.groundTime
         ? this.groundDistance / this.groundTime
         : 0,
       peakSpeed: this.peak,
       segments: copy(this.segments),
+      checkpointTimes: copy(this.checkpointTimes),
       build: copy(this.build ?? {}),
       course: {
         id: this.course.id,
@@ -101,6 +107,8 @@ export class TrialRun {
     };
   }
   record(time, p, q, speed, force = false) {
+    this.recorder?.point(time, p, q, speed, force);
+    if (this.legacySamples === false) return;
     if (!force && time + 1e-8 < this.nextSample) return;
     if (force && this.samples.at(-1)?.[0] === time) this.samples.pop();
     while (this.samples.length >= REPLAY_LIMIT) {
@@ -146,6 +154,7 @@ export class TrialRun {
       span = Math.max(0, endFraction - startFraction),
       duration = dt * span;
     this.elapsed += duration;
+    this.totalDistance += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * span;
     this.peak = Math.max(this.peak, speed);
     if (grounded) {
       const distance = Math.hypot(b.x - a.x, b.z - a.z) * span;
@@ -206,7 +215,7 @@ export class TrialRun {
         else this.stopProgress = 0;
         if (this.stopProgress + 1e-8 >= g.stopHold) {
           accumulate(endFraction);
-          this.passGate(g);
+          this.passGate(g, this.elapsed);
           this.feedback = "STOP VERIFIED";
           this.stopPending = false;
           continue;
@@ -237,7 +246,10 @@ export class TrialRun {
       previousFraction = h.t;
       accumulate(h.t);
       if (inGate(h, g)) {
-        this.passGate(g);
+        const checkpointTime =
+          this.elapsed - duration + dt * (h.t - startFraction);
+        this.record(checkpointTime, h, rotation, speed, true);
+        this.passGate(g, checkpointTime);
         this.feedback = "GATE " + this.index + " / " + this.course.gates.length;
       } else
         this.missGate(
@@ -268,7 +280,8 @@ export class TrialRun {
         this.records?.add(this.key, this.result, this.samples) ?? false;
     }
   }
-  passGate(g) {
+  passGate(g, time = this.elapsed) {
+    this.checkpointTimes.push(time);
     this.segments.push({
       gate: g.number,
       seconds: this.segmentTime,

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Stickman } from "../character/Stickman.js";
-import { sampleGhost } from "./TrialRecords.js";
+import { GhostPlayback } from "./ghosts/GhostPlayback.js";
 /** Built once per course, shared primitive batches; no per-frame course queries. */
 export class TrialView {
   constructor(scene) {
@@ -10,6 +10,7 @@ export class TrialView {
     scene.add(this.group);
     this.resources = [];
     this.ghost = new Stickman();
+    this.playback = new GhostPlayback(this.ghost);
     const mat = new THREE.MeshBasicMaterial({
       color: 0x86f2da,
       transparent: true,
@@ -171,22 +172,11 @@ export class TrialView {
   update(run, visible, ghost) {
     this.group.visible = visible;
     if (!visible) return;
-    const replay = run.records?.best(run.key)?.replay;
     this.ghost.root.visible = !!(
       ghost &&
       run.state === "running" &&
-      sampleGhost(replay, run.elapsed, this.pose)
+      this.playback.sample(run.elapsed)
     );
-    if (this.ghost.root.visible) {
-      const phase = run.elapsed * 9;
-      for (const side of ["left", "right"]) {
-        const sign = side === "left" ? 1 : -1;
-        this.ghost.joints[side + "Hip"].rotation.x =
-          Math.sin(phase) * sign * 0.5;
-        this.ghost.joints[side + "Shoulder"].rotation.x =
-          -Math.sin(phase) * sign * 0.45;
-      }
-    }
     for (let i = 0; i < this.labels.length; i++)
       this.labels[i].material.opacity =
         i ===

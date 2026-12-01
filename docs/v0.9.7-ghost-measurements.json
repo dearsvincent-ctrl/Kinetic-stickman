@@ -1,0 +1,11 @@
+{
+  "duration": 29.761934158656572,
+  "officialTime": 29.761934158656572,
+  "trajectorySamples": 1791,
+  "poseSamples": 1788,
+  "binaryBytes": 654624,
+  "portableBytes": 894064,
+  "fiftyDistinctEquivalentBytes": 32731200,
+  "budget": 67108864,
+  "notes": "Representative native, collision-resolved physical stop-course run, captured in the production Chromium touch test. Portable size includes metadata; timings and file size vary slightly between physical runs. Shared manual snapshots reuse immutable data, whereas the 50-run projection assumes distinct performances."
+}

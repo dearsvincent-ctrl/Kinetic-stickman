@@ -41,7 +41,7 @@ export async function checkDynamicLanding(p, native) {
     waitUntil: "networkidle",
   });
   await advance(p, 150);
-  assert.equal(await p.locator(".version b").textContent(), "0.9.6");
+  assert.equal(await p.locator(".version b").textContent(), "0.9.7");
   await open(p, "landing-impact");
   await p.locator("#landing-impact-reset").click();
   await p.locator("#physics-reset").click();

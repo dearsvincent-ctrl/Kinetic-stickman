@@ -7,10 +7,10 @@ import { movementSubsteps } from "../src/sandbox/PhysicsSandbox.js";
 import { magnitudeForSpeed } from "../src/movement/AnalogueLocomotion.js";
 import { TrialRun } from "../src/trials/TrialRun.js";
 import { createTrialCourse } from "../src/trials/TrialCourse.js";
-export function driveTrial(layout, physics = {}, settings = {}) {
+export function driveTrial(layout, physics = {}, settings = {}, hooks = {}) {
   const course = createTrialCourse({ layout, ...settings }),
     c = new CharacterController(
-      new Group(),
+      hooks.root ?? new Group(),
       new TraversalWorld(1000, [], course.structures),
       { faceInputWhenBlocked: true },
     );
@@ -22,6 +22,7 @@ export function driveTrial(layout, physics = {}, settings = {}) {
   const run = new TrialRun(course);
   run.countdown({});
   run.tickCountdown(3);
+  hooks.ready?.(run, c);
   let duration = 0,
     jumped = -1,
     stopCycles = 0;
@@ -86,6 +87,7 @@ export function driveTrial(layout, physics = {}, settings = {}) {
             ? c.world.hitStructure.id
             : null,
       });
+      hooks.step?.(run, c, 1 / 120 / n, input);
       if (run.index !== oldIndex)
         events.push({
           gate: oldIndex + 1,

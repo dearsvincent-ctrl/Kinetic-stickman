@@ -43,7 +43,8 @@ export class SandboxSettingsAdapter {
     const { values: v } = normalizeConfiguration(snapshot),
       g = this.game;
     const has = (key) => !families || families.includes(key);
-    if (has("trials")) g.trials?.configure(v.trials);
+    if (has("trials"))
+      g.trials?.configure(v.trials, { preserveGhostMode: true });
     if (has("physics")) g.physicsSandbox.apply(v.physics);
     if (has("aim")) g.aimAssistPanel.apply(v.aim);
     if (has("enemy"))

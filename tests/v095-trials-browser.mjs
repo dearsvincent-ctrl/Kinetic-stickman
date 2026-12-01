@@ -130,7 +130,7 @@ export async function checkAgilityTrials(p, native) {
     waitUntil: "networkidle",
   });
   await advance(p, 150);
-  assert.equal(await p.locator(".version b").textContent(), "0.9.6");
+  assert.equal(await p.locator(".version b").textContent(), "0.9.7");
   const original = await p.evaluate(
     (k) => localStorage.getItem(k),
     PROGRESSION_KEY,
@@ -216,10 +216,24 @@ export async function checkAgilityTrials(p, native) {
     "PASS: v095 native full baseline slalom, valid result and compatible best",
   );
   const records = await p.evaluate(() =>
-    JSON.parse(localStorage.getItem("kinetic.agility-trials.records.v1")),
+    JSON.parse(localStorage.getItem("kinetic.agility-trials.summaries.v2")),
   );
   assert.equal(records.records.length, 1);
-  assert.ok(records.records[0].replay.length > 10);
+  assert.equal(
+    records.records[0].replay.length,
+    0,
+    "Large recordings moved to IndexedDB",
+  );
+  await p.locator("#ghost-save-name").fill("Native wide personal best");
+  await p.locator("#ghost-save-best").click();
+  for (
+    let i = 0;
+    i < 40 &&
+    !(await p.locator("#ghost-storage").textContent()).startsWith("1/50");
+    i++
+  )
+    await advance(p, 30);
+  assert.match(await p.locator("#ghost-storage").textContent(), /1\/50/);
   assert.deepEqual(
     await p.evaluate((k) => localStorage.getItem(k), PROGRESSION_KEY),
     original,
@@ -233,8 +247,15 @@ export async function checkAgilityTrials(p, native) {
     await advance(p, 250);
   }
   await p.locator("#trial-options").click();
-  assert.equal((await trial(p)).state, "interrupted");
-  assert.match(await p.locator("#trial-results").textContent(), /INVALID/);
+  const paused = await trial(p);
+  assert.equal(paused.state, "running");
+  await advance(p, 500);
+  assert.equal(
+    (await trial(p)).elapsed,
+    paused.elapsed,
+    "Menu preserves progress and pauses the official clock",
+  );
+  assert.equal((await trial(p)).ghostTime, paused.ghostTime);
   assert.equal(await p.locator("#trial-ghost").isChecked(), true);
   await p.locator("#trial-close").click();
   if (await p.locator("#trial-hud-tab").isVisible()) {
@@ -248,7 +269,7 @@ export async function checkAgilityTrials(p, native) {
   await p.locator("#trial-course").selectOption("stop");
   await start(p);
   console.log(
-    "PASS: v095 native compatible ghost and invalid interruption; starting stop course",
+    "PASS: v095 native compatible ghost and preserved menu pause; starting stop course",
   );
   const stopped = await drive(
     p,
@@ -295,12 +316,21 @@ export async function checkAgilityTrials(p, native) {
   );
   p.once("dialog", (d) => d.accept());
   await p.locator("#trial-reset-best").click();
+  for (
+    let i = 0;
+    i < 40 &&
+    !(await p.locator("#trial-comparison").textContent()).includes(
+      "No compatible personal best",
+    );
+    i++
+  )
+    await advance(p, 30);
   assert.match(
     await p.locator("#trial-comparison").textContent(),
     /No compatible personal best/,
   );
   await p.screenshot({ path: "test-results/v095-trials.png" });
   console.log(
-    "PASS: v095 native countdown, all course selections, baseline physical slalom/stop-zone finishes, active Brake, per-slider locks/vertical scroll, named tuning, invalid interruption, local best/ghost capture and persistence, main-character isolation, landscape/portrait and Combat/Tag restoration",
+    "PASS: v095 native countdown, all course selections, baseline physical slalom/stop-zone finishes, active Brake, per-slider locks/vertical scroll, named tuning, preserved menu pause, persistent best/ghost capture and persistence, main-character isolation, landscape/portrait and Combat/Tag restoration",
   );
 }

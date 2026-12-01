@@ -389,11 +389,12 @@ export class Game {
     this.frame = this.frame.bind(this);
     window.addEventListener("resize", this.resize);
     window.visualViewport?.addEventListener("resize", this.resize);
-    window.addEventListener("blur", () => this.clearMotion());
-    document.addEventListener("visibilitychange", () => this.clearMotion());
+    window.addEventListener("blur", () => this.trialFocusLost());
+    document.addEventListener("visibilitychange", () => this.trialFocusLost());
     this.renderer.domElement.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
       this.contextLost = true;
+      this.trials?.interrupt("Graphics context interrupted");
       this.clearMotion();
       this.showError(
         "The graphics context was interrupted. Reload to return to the arena.",
@@ -429,20 +430,18 @@ export class Game {
 
   applyCharacterProgression(values = this.physicsSandbox?.values) {
     if (!this.progression) return;
-    this.trials?.interrupt("Character or movement configuration changed");
-    applyProgressionEffects(
-      this,
-      progressionEffects(this.activeCharacter, {
-        sandbox: this.sandboxEnabled,
-        preview: Boolean(this.progressionPreview) || this.mainProgressionTest,
-        physics:
-          this.sandboxEnabled &&
-          ((!this.progressionPreview && !this.mainProgressionTest) ||
-            this.progressionSandboxOverlay)
-            ? values
-            : NORMAL_PHYSICS,
-      }),
-    );
+    const effects = progressionEffects(this.activeCharacter, {
+      sandbox: this.sandboxEnabled,
+      preview: Boolean(this.progressionPreview) || this.mainProgressionTest,
+      physics:
+        this.sandboxEnabled &&
+        ((!this.progressionPreview && !this.mainProgressionTest) ||
+          this.progressionSandboxOverlay)
+          ? values
+          : NORMAL_PHYSICS,
+    });
+    this.trials?.configurationChanged?.(effects, this.progressionEffects);
+    applyProgressionEffects(this, effects);
     // Progression can exceed normal speed without developer mode. Keep existing
     // swept queries/substep budgeting enabled without changing camera orbit.
     this.progressionModified =
@@ -548,9 +547,36 @@ export class Game {
     return true;
   }
 
+  trialFocusLost() {
+    if (
+      !(
+        this.trialsPanelOpen ||
+        this.helpOpen ||
+        this.controlsOpen ||
+        this.progressionOpen ||
+        !this.physicsSandbox.panel.hidden
+      )
+    )
+      this.trials?.interrupt("Application focus interrupted");
+    this.clearMotion();
+  }
+
   clearMotion() {
-    this.trials?.interrupt("Input, menu or focus interrupted");
     this.input.reset();
+    // A trial menu pauses motion rather than destroying its velocity, surface
+    // attachment or airborne phase. Explicit focus/config/course interruptions
+    // still use the normal reset path after marking the attempt interrupted.
+    if (
+      this.trials?.active &&
+      !this.trials.positioning &&
+      ["running", "armed", "countdown"].includes(this.trials.run.state)
+    ) {
+      this.combat.reset();
+      this.attackScheduler.reset();
+      this.accumulator = 0;
+      this.lastTime = null;
+      return;
+    }
     this.controller.stop();
     this.combat.reset();
     this.attackScheduler.reset();
@@ -892,6 +918,10 @@ export class Game {
       this.controlsOpen ||
       this.progressionOpen ||
       this.trialsPanelOpen ||
+      this.trials?.starting ||
+      (this.trials?.active &&
+        (!this.physicsSandbox.panel.hidden ||
+          document.querySelector("#settings-dialog")?.open)) ||
       document.hidden ||
       this.contextLost;
     this.trials?.frame(dt, elapsed, paused);
@@ -950,6 +980,7 @@ export class Game {
           this.combat,
           this.controller,
         );
+        this.trials?.capturePose();
         if (this.battle.player.stagger > 0)
           this.character.joints.spine.rotation.x -=
             Math.sin((this.battle.player.stagger / 0.24) * Math.PI) * 0.18;
@@ -1004,6 +1035,7 @@ export class Game {
       this.cameraTelemetry,
       this.polishTelemetry,
     );
+    this.trials?.render();
     if (!this.contextLost) this.renderer.render(this.scene, this.camera);
     this.progressionBalancingPanel?.updateGroundDiagnostics(
       dt,

@@ -1,40 +1,9 @@
+export const TRIAL_SUMMARIES_KEY = "kinetic.agility-trials.summaries.v2";
 export const TRIAL_RECORDS_KEY = "kinetic.agility-trials.records.v1";
 export const REPLAY_LIMIT = 2400,
   RECORD_LIMIT = 18,
   HISTORY_LIMIT = 30;
-export function stableKey(value) {
-  if (Array.isArray(value)) return "[" + value.map(stableKey).join(",") + "]";
-  if (value && typeof value === "object")
-    return (
-      "{" +
-      Object.keys(value)
-        .sort()
-        .map((k) => JSON.stringify(k) + ":" + stableKey(value[k]))
-        .join(",") +
-      "}"
-    );
-  return JSON.stringify(value);
-}
-export function trialCompatibility(course, build) {
-  return stableKey({
-    version: 1,
-    course: {
-      version: course.version,
-      id: course.id,
-      settings: {
-        ...course.settings,
-        ghost: undefined,
-        diagnostics: undefined,
-      },
-    },
-    domain: build.domain,
-    attributes: build.attributes,
-    abilities: build.abilities,
-    rules: build.rules,
-    physics: build.physics,
-    config: build.movementConfig,
-  });
-}
+export { stableKey, trialCompatibility } from "./TrialCompatibility.js";
 const clone = (v) => JSON.parse(JSON.stringify(v));
 export function validReplay(replay) {
   return (
@@ -80,7 +49,8 @@ const validResult = (r) =>
       ),
   );
 export class TrialRecords {
-  constructor(storage) {
+  constructor(storage, { storeReplays = true } = {}) {
+    this.storeReplays = storeReplays;
     this.storage = storage;
     this.records = [];
     this.history = [];
@@ -105,6 +75,35 @@ export class TrialRecords {
           .slice(-HISTORY_LIMIT);
       }
     } catch {}
+    this.legacyRecords = this.records;
+    this.legacyHistory = this.history;
+    try {
+      this.legacyBytes = (storage?.getItem(TRIAL_RECORDS_KEY)?.length ?? 0) * 2;
+    } catch {
+      this.legacyBytes = 0;
+    }
+    if (!storeReplays) {
+      this.records = [];
+      this.history = [];
+      try {
+        const raw = JSON.parse(storage?.getItem(TRIAL_SUMMARIES_KEY) ?? "null");
+        if (raw?.version === 2) {
+          this.records = (raw.records ?? [])
+            .filter(
+              (r) =>
+                typeof r.key === "string" &&
+                r.key.length < 50000 &&
+                r.result?.valid &&
+                validResult(r.result),
+            )
+            .slice(-RECORD_LIMIT)
+            .map((r) => ({ ...r, replay: [] }));
+          this.history = (raw.history ?? [])
+            .filter(validResult)
+            .slice(-HISTORY_LIMIT);
+        }
+      } catch {}
+    }
   }
   best(key) {
     return this.records.find((r) => r.key === key) ?? null;
@@ -120,7 +119,11 @@ export class TrialRecords {
       (!this.best(key) || result.score < this.best(key).result.score)
     ) {
       this.records = this.records.filter((r) => r.key !== key);
-      this.records.push({ key, result: summary, replay: clone(replay) });
+      this.records.push({
+        key,
+        result: summary,
+        replay: this.storeReplays ? clone(replay) : [],
+      });
       this.records = this.records.slice(-RECORD_LIMIT);
       best = true;
     }
@@ -143,9 +146,9 @@ export class TrialRecords {
         else break;
       }
       this.storage?.setItem(
-        TRIAL_RECORDS_KEY,
+        this.storeReplays ? TRIAL_RECORDS_KEY : TRIAL_SUMMARIES_KEY,
         JSON.stringify({
-          version: 1,
+          version: this.storeReplays ? 1 : 2,
           records: this.records,
           history: this.history,
         }),

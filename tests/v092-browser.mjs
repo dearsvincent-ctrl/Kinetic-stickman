@@ -55,7 +55,7 @@ export async function checkProgression(p, native) {
     waitUntil: "networkidle",
   });
   await advance(p, 200);
-  assert.equal(await p.locator(".version b").textContent(), "0.9.6");
+  assert.equal(await p.locator(".version b").textContent(), "0.9.7");
   await openCharacter(p);
   assert.match(
     await p.locator("#progression-overview").textContent(),
